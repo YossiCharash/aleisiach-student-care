@@ -34,7 +34,7 @@ def test_shell_wraps_the_body_in_an_rtl_hebrew_page() -> None:
 def test_meta_card_shows_student_issue_date_and_issuer() -> None:
     html = _shell().render("", _meta(), "")
 
-    assert "שם התלמיד" in html
+    assert '<span class="doc-meta-label">שם: </span>' in html
     assert "נועה" in html
     assert "תאריך הנפקה" in html
     assert "23/09/2026" in html
