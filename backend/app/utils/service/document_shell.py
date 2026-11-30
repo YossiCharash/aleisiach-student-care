@@ -76,7 +76,7 @@ class DocumentShell:
         return f'<div class="doc-logo"><img src="{self._logo}" alt=""></div>'
 
     def _meta_card(self, meta: DocumentMeta) -> str:
-        items = [self._meta_item("שם התלמיד", escape(meta.student_name), strong=True)]
+        items = [self._meta_item("שם", escape(meta.student_name), strong=True)]
         if meta.content_date is not None:
             items.append(self._meta_item("תאריך", self.value(meta.content_date)))
         items.append(self._meta_item("תאריך הנפקה", self.value(meta.issue_date)))
