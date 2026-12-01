@@ -20,10 +20,12 @@ from backend.app.schema.routes.functional_report_sections import FunctionalRepor
 from backend.app.schema.routes.functional_report_update_request import (
     FunctionalReportUpdateRequest,
 )
+from backend.app.schema.routes.staff_member_response import StaffMemberResponse
 from backend.app.schema.service.audit_entry import AuditEntry
 from backend.app.schema.service.student_access_scope import StudentAccessScope
 from backend.app.service.audit.audit_logger import AuditLogger
 from backend.app.service.students.student_access_guard import StudentAccessGuard
+from backend.app.service.users.signer_resolver import SignerResolver
 from backend.app.utils.service.clock import Clock
 
 _ENTITY_TYPE = "functional_report"
@@ -35,6 +37,7 @@ class FunctionalReportService:
         report_repository: FunctionalReportRepository,
         details_repository: StudentDetailsRepository,
         user_repository: UserRepository,
+        signer_resolver: SignerResolver,
         access_guard: StudentAccessGuard,
         audit_logger: AuditLogger,
         clock: Clock,
@@ -42,6 +45,7 @@ class FunctionalReportService:
         self._reports = report_repository
         self._details = details_repository
         self._users = user_repository
+        self._signers = signer_resolver
         self._guard = access_guard
         self._audit = audit_logger
         self._clock = clock
@@ -58,6 +62,11 @@ class FunctionalReportService:
         student = self._guard.require(student_id, scope)
         return self._build_history(student, [self._require_entry(student_id, entry_id)])
 
+    def signer_candidates(
+        self, student_id: uuid.UUID, scope: StudentAccessScope
+    ) -> list[StaffMemberResponse]:
+        return self._signers.candidates(self._guard.require(student_id, scope))
+
     def create(
         self,
         student_id: uuid.UUID,
@@ -65,13 +74,18 @@ class FunctionalReportService:
         scope: StudentAccessScope,
         author_id: uuid.UUID,
     ) -> FunctionalReportEntryResponse:
-        self._guard.require(student_id, scope)
+        student = self._guard.require(student_id, scope)
+        self._signers.validate(student, request.signer_id, None)
         entry = FunctionalReportEntry(
-            student_id=student_id, report_date=request.report_date, author_id=author_id
+            student_id=student_id,
+            report_date=request.report_date,
+            author_id=author_id,
+            signer_id=request.signer_id,
         )
         self._apply_sections(entry, request)
         self._reports.add(entry)
-        self._record(author_id, AuditAction.CREATE, entry.id, ["report_date", *self._sections()])
+        changes = ["report_date", *self._sections(), *self._signer_change(None, request.signer_id)]
+        self._record(author_id, AuditAction.CREATE, entry.id, changes)
         return self._to_response(entry)
 
     def update(
@@ -82,11 +96,14 @@ class FunctionalReportService:
         scope: StudentAccessScope,
         actor_id: uuid.UUID,
     ) -> FunctionalReportEntryResponse:
-        self._guard.require(student_id, scope)
+        student = self._guard.require(student_id, scope)
         entry = self._require_entry(student_id, entry_id)
+        self._signers.validate(student, request.signer_id, entry.signer_id)
+        changes = [*self._sections(), *self._signer_change(entry.signer_id, request.signer_id)]
         self._apply_sections(entry, request)
+        entry.signer_id = request.signer_id
         self._reports.flush()
-        self._record(actor_id, AuditAction.UPDATE, entry.id, list(self._sections()))
+        self._record(actor_id, AuditAction.UPDATE, entry.id, changes)
         return self._to_response(entry)
 
     def archive(
@@ -104,6 +121,9 @@ class FunctionalReportService:
         self._reports.flush()
         self._record(actor_id, AuditAction.ARCHIVE, entry.id, ["is_archived"])
         return self._to_response(entry)
+
+    def _signer_change(self, previous: uuid.UUID | None, requested: uuid.UUID | None) -> list[str]:
+        return ["signer_id"] if previous != requested else []
 
     def _sections(self) -> tuple[str, ...]:
         return FunctionalReportSections.section_names()
@@ -157,10 +177,17 @@ class FunctionalReportService:
             report_date=entry.report_date,
             author_id=entry.author_id,
             author_name=self._author_name(entry.author_id, author_names),
+            signer_id=entry.signer_id,
+            signer_name=self._signer_name(entry.signer_id, author_names),
             created_at=entry.created_at,
             updated_at=entry.updated_at,
             **{name: getattr(entry, name) for name in self._sections()},
         )
+
+    def _signer_name(
+        self, signer_id: uuid.UUID | None, cache: dict[uuid.UUID, str | None] | None
+    ) -> str | None:
+        return self._author_name(signer_id, cache) if signer_id is not None else None
 
     def _author_name(
         self,

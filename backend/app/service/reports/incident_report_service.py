@@ -13,10 +13,12 @@ from backend.app.schema.routes.incident_report_history_response import (
     IncidentReportHistoryResponse,
 )
 from backend.app.schema.routes.incident_report_request import IncidentReportRequest
+from backend.app.schema.routes.staff_member_response import StaffMemberResponse
 from backend.app.schema.service.audit_entry import AuditEntry
 from backend.app.schema.service.student_access_scope import StudentAccessScope
 from backend.app.service.audit.audit_logger import AuditLogger
 from backend.app.service.students.student_access_guard import StudentAccessGuard
+from backend.app.service.users.signer_resolver import SignerResolver
 from backend.app.utils.service.clock import Clock
 
 _ENTITY_TYPE = "incident_report"
@@ -28,6 +30,7 @@ class IncidentReportService:
         report_repository: IncidentReportRepository,
         details_repository: StudentDetailsRepository,
         user_repository: UserRepository,
+        signer_resolver: SignerResolver,
         access_guard: StudentAccessGuard,
         audit_logger: AuditLogger,
         clock: Clock,
@@ -35,6 +38,7 @@ class IncidentReportService:
         self._reports = report_repository
         self._details = details_repository
         self._users = user_repository
+        self._signers = signer_resolver
         self._guard = access_guard
         self._audit = audit_logger
         self._clock = clock
@@ -51,6 +55,11 @@ class IncidentReportService:
         student = self._guard.require(student_id, scope)
         return self._build_history(student, [self._require_report(student_id, report_id)])
 
+    def signer_candidates(
+        self, student_id: uuid.UUID, scope: StudentAccessScope
+    ) -> list[StaffMemberResponse]:
+        return self._signers.candidates(self._guard.require(student_id, scope))
+
     def create(
         self,
         student_id: uuid.UUID,
@@ -58,11 +67,15 @@ class IncidentReportService:
         scope: StudentAccessScope,
         author_id: uuid.UUID,
     ) -> IncidentReportEntryResponse:
-        self._guard.require(student_id, scope)
-        report = IncidentReport(student_id=student_id, author_id=author_id)
+        student = self._guard.require(student_id, scope)
+        self._signers.validate(student, request.signer_id, None)
+        report = IncidentReport(
+            student_id=student_id, author_id=author_id, signer_id=request.signer_id
+        )
         self._apply_fields(report, request)
         self._reports.add(report)
-        self._record(author_id, AuditAction.CREATE, report.id, list(self._fields()))
+        changes = [*self._fields(), *self._signer_change(None, request.signer_id)]
+        self._record(author_id, AuditAction.CREATE, report.id, changes)
         return self._to_response(report)
 
     def update(
@@ -73,12 +86,15 @@ class IncidentReportService:
         scope: StudentAccessScope,
         actor_id: uuid.UUID,
     ) -> IncidentReportEntryResponse:
-        self._guard.require(student_id, scope)
+        student = self._guard.require(student_id, scope)
         report = self._require_report(student_id, report_id)
+        self._signers.validate(student, request.signer_id, report.signer_id)
         changed = [
             name for name in self._fields() if getattr(report, name) != getattr(request, name)
         ]
+        changed += self._signer_change(report.signer_id, request.signer_id)
         self._apply_fields(report, request)
+        report.signer_id = request.signer_id
         self._reports.flush()
         self._record(actor_id, AuditAction.UPDATE, report.id, changed)
         return self._to_response(report)
@@ -98,6 +114,9 @@ class IncidentReportService:
         self._reports.flush()
         self._record(actor_id, AuditAction.ARCHIVE, report.id, ["is_archived"])
         return self._to_response(report)
+
+    def _signer_change(self, previous: uuid.UUID | None, requested: uuid.UUID | None) -> list[str]:
+        return ["signer_id"] if previous != requested else []
 
     def _fields(self) -> tuple[str, ...]:
         return IncidentReportFields.field_names()
@@ -147,10 +166,17 @@ class IncidentReportService:
             student_id=report.student_id,
             author_id=report.author_id,
             author_name=self._author_name(report.author_id, author_names),
+            signer_id=report.signer_id,
+            signer_name=self._signer_name(report.signer_id, author_names),
             created_at=report.created_at,
             updated_at=report.updated_at,
             **{name: getattr(report, name) for name in self._fields()},
         )
+
+    def _signer_name(
+        self, signer_id: uuid.UUID | None, cache: dict[uuid.UUID, str | None] | None
+    ) -> str | None:
+        return self._author_name(signer_id, cache) if signer_id is not None else None
 
     def _author_name(
         self,

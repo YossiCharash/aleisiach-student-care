@@ -14,7 +14,7 @@ import type {
   FunctionalReportCreateRequest,
   FunctionalReportEntryResponse,
   FunctionalReportHistoryResponse,
-  FunctionalReportSections,
+  FunctionalReportUpdateRequest,
   IncidentReportEntryResponse,
   IncidentReportFields,
   IncidentReportHistoryResponse,
@@ -270,6 +270,10 @@ export const functionalReportApi = {
     apiClient.get<FunctionalReportHistoryResponse>(
       `/students/${studentId}/functional-report`
     ),
+  signerCandidates: (studentId: string): Promise<StaffMember[]> =>
+    apiClient.get<StaffMember[]>(
+      `/students/${studentId}/functional-report/signer-candidates`
+    ),
   create: (
     studentId: string,
     body: FunctionalReportCreateRequest
@@ -281,7 +285,7 @@ export const functionalReportApi = {
   update: (
     studentId: string,
     entryId: string,
-    body: FunctionalReportSections
+    body: FunctionalReportUpdateRequest
   ): Promise<FunctionalReportEntryResponse> =>
     apiClient.patch<FunctionalReportEntryResponse>(
       `/students/${studentId}/functional-report/${entryId}`,
@@ -301,6 +305,10 @@ export const incidentReportApi = {
   list: (studentId: string): Promise<IncidentReportHistoryResponse> =>
     apiClient.get<IncidentReportHistoryResponse>(
       `/students/${studentId}/incident-reports`
+    ),
+  signerCandidates: (studentId: string): Promise<StaffMember[]> =>
+    apiClient.get<StaffMember[]>(
+      `/students/${studentId}/incident-reports/signer-candidates`
     ),
   create: (
     studentId: string,

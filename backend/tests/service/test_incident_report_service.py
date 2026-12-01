@@ -11,6 +11,7 @@ from backend.app.client.reports.incident_report_repository import IncidentReport
 from backend.app.client.students.student_details_repository import StudentDetailsRepository
 from backend.app.client.students.student_repository import StudentRepository
 from backend.app.client.users.user_repository import UserRepository
+from backend.app.errors.service.invalid_signer_error import InvalidSignerError
 from backend.app.errors.service.not_found_error import NotFoundError
 from backend.app.models.client.audit_action import AuditAction
 from backend.app.models.client.audit_log import AuditLog
@@ -25,6 +26,7 @@ from backend.app.schema.service.student_access_scope import StudentAccessScope
 from backend.app.service.audit.audit_logger import AuditLogger
 from backend.app.service.reports.incident_report_service import IncidentReportService
 from backend.app.service.students.student_access_guard import StudentAccessGuard
+from backend.app.service.users.signer_resolver import SignerResolver
 from backend.app.utils.service.clock import Clock
 from backend.tests.support.seeding import seed_actor
 
@@ -58,6 +60,7 @@ def _setup(session: Session) -> tuple[IncidentReportService, uuid.UUID, uuid.UUI
         IncidentReportRepository(session),
         StudentDetailsRepository(session),
         UserRepository(session),
+        SignerResolver(UserRepository(session)),
         StudentAccessGuard(StudentRepository(session)),
         AuditLogger(AuditLogRepository(session)),
         Clock(),
@@ -177,3 +180,34 @@ def test_other_text_is_dropped_when_other_is_not_chosen() -> None:
 
     assert request.nature_other == ""
     assert request.referral_other == "עירייה"
+
+
+def test_signer_is_stored_named_and_audited(db_session: Session) -> None:
+    service, student_id, _, actor = _setup(db_session)
+    signed = _request().model_copy(update={"signer_id": actor})
+
+    created = service.create(student_id, signed, _ALL, actor)
+    service.update(student_id, created.id, _request(), _ALL, actor)
+
+    assert created.signer_id == actor
+    assert created.signer_name == "Actor"
+    assert service.history(student_id, _ALL).entries[0].signer_name is None
+    update_log = db_session.scalars(
+        select(AuditLog).where(AuditLog.action == AuditAction.UPDATE)
+    ).one()
+    assert update_log.changes == ["signer_id"]
+
+
+def test_unknown_signer_is_rejected(db_session: Session) -> None:
+    service, student_id, _, actor = _setup(db_session)
+
+    with pytest.raises(InvalidSignerError):
+        service.create(
+            student_id, _request().model_copy(update={"signer_id": uuid.uuid4()}), _ALL, actor
+        )
+
+
+def test_signer_candidates_list_managers(db_session: Session) -> None:
+    service, student_id, _, actor = _setup(db_session)
+
+    assert [member.id for member in service.signer_candidates(student_id, _ALL)] == [actor]

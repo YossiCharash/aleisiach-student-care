@@ -121,3 +121,12 @@ def test_recipient_without_national_id_shows_name_only() -> None:
     html = _document().single_html(history, _issue())
 
     assert "נועה, ת.ז" not in html
+
+
+def test_signer_is_printed_only_when_chosen() -> None:
+    signed = _document().single_html(_history(_entry(signer_name="מנהלת")), _issue())
+    unsigned = _document().single_html(_history(_entry()), _issue())
+
+    assert "חתום על ידי" in signed
+    assert "מנהלת" in signed
+    assert "חתום על ידי" not in unsigned

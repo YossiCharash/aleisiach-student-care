@@ -69,8 +69,14 @@ class FunctionalReportDocument:
 
     def _footer(self, entry: FunctionalReportEntryResponse) -> str:
         return (
-            '<div class="footer">' + self._shell.field("נכתב על ידי", entry.author_name) + "</div>"
+            '<div class="footer">'
+            + self._shell.field("נכתב על ידי", entry.author_name)
+            + self._signer(entry)
+            + "</div>"
         )
+
+    def _signer(self, entry: FunctionalReportEntryResponse) -> str:
+        return self._shell.field("חתום על ידי", entry.signer_name) if entry.signer_name else ""
 
     def _css(self) -> str:
         return (

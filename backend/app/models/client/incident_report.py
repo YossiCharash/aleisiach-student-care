@@ -58,6 +58,7 @@ class IncidentReport(TenantScoped, Base):
     corrective_action_plan: Mapped[str] = mapped_column(Text, nullable=False, default="")
     filler_role: Mapped[str] = mapped_column(Text, nullable=False, default="")
     author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    signer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )

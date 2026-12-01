@@ -361,7 +361,9 @@ on purpose: it has no access to any of these.
     free-text sections (רקע כללי · התחום התעסוקתי · התחום ההתנהגותי-רגשי · התחום התקשורתי-חברתי ·
     תחום עצמאות וכישורי חיים · סיכום והמלצות). The identity header (שם · ת"ז · תאריך לידה) is
     **auto-filled** from the student + Tab 4 details; the issuer ("נכתב על ידי") and date are
-    **auto-captured** from the manager who saves. **Manager-only** — instructors and professional
+    **auto-captured** from the manager who saves; an optional **"חתום על ידי"** picks one of the
+    institution's active managers as the signer (defaults to the saving manager; shown on the card
+    and in the PDF when set — ADR-046). **Manager-only** — instructors and professional
     teachers are blocked, so the tab is hidden and the API answers 403 (ADR-044, 2026-11-15; was read
     only for both). Server-side **WeasyPrint PDF** export. (Changed
     2026-09-08, ADR-020 — superseded the earlier read-only surfacing of the Tab 4 emotional-identity
@@ -371,7 +373,10 @@ on purpose: it has no access to any of these.
     event date (default today) · time · place · reporter · internal/external type · nature of the
     event (multi-select + "אחר" text) · description (required) · staff present · affected service
     recipients · warning signs · actions taken · "referred to" decision (multi-select + "אחר" text) ·
-    reasons · manager-updated date/time · four lessons-learned fields · form filler role (no filler name). The
+    reasons · manager-updated date/time · four lessons-learned fields · form filler role (no filler name) ·
+    an optional **"חתום על ידי"** — one of the institution's active managers, pickable by any writer
+    (defaults to the saving user when a manager; shown on the card and above the PDF signature line
+    — ADR-046). The
     **recipient line (שם + ת"ז) is auto-filled** from the student. History newest first, **edit**,
     archive-only **delete (manager only)**, **per-report + combined PDF** with an empty signature line.
     **Managers write any student; instructors write their own workshop's students; professional

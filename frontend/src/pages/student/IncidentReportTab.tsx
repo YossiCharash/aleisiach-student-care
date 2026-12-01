@@ -7,6 +7,7 @@ import type {
   IncidentReportEntryResponse,
   IncidentReportFields,
   IncidentReportHistoryResponse,
+  StaffMember,
 } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { permissions } from "@/lib/auth/permissions";
@@ -53,6 +54,13 @@ export function IncidentReportTab({ studentId }: { studentId: string }): ReactNo
     queryKey: queryKeys.incidentReports(studentId),
     queryFn: () => incidentReportApi.list(studentId),
   });
+  const candidatesQuery = useQuery({
+    queryKey: queryKeys.incidentSignerCandidates(studentId),
+    queryFn: () => incidentReportApi.signerCandidates(studentId),
+    enabled: canWrite,
+  });
+  const candidates = candidatesQuery.data ?? [];
+  const defaultSigner = user && permissions.canManage(user) ? user.id : null;
 
   if (query.isLoading) {
     return <LoadingState />;
@@ -92,6 +100,8 @@ export function IncidentReportTab({ studentId }: { studentId: string }): ReactNo
         <NewReport
           studentId={studentId}
           recipient={recipient}
+          candidates={candidates}
+          defaultSigner={defaultSigner}
           onDone={() => setCreating(false)}
         />
       ) : entries.length === 0 ? (
@@ -104,6 +114,7 @@ export function IncidentReportTab({ studentId }: { studentId: string }): ReactNo
               studentId={studentId}
               entry={entry}
               recipient={recipient}
+              candidates={candidates}
               canWrite={canWrite}
               canArchive={canArchive}
               initiallyOpen={index === 0}
@@ -127,10 +138,14 @@ function useInvalidate(studentId: string): () => void {
 function NewReport({
   studentId,
   recipient,
+  candidates,
+  defaultSigner,
   onDone,
 }: {
   studentId: string;
   recipient: string;
+  candidates: StaffMember[];
+  defaultSigner: string | null;
   onDone: () => void;
 }): ReactNode {
   const invalidate = useInvalidate(studentId);
@@ -147,8 +162,9 @@ function NewReport({
     <div className="space-y-3">
       <h3 className="text-base font-semibold text-ink">דיווח אירוע חריג חדש</h3>
       <IncidentReportForm
-        initial={emptyIncidentFields(todayIso())}
+        initial={emptyIncidentFields(todayIso(), defaultSigner)}
         recipient={recipient}
+        signerCandidates={candidates}
         submitLabel="שמירת הדו״ח"
         pending={mutation.isPending}
         error={mutation.error}
@@ -163,6 +179,7 @@ function EntryCard({
   studentId,
   entry,
   recipient,
+  candidates,
   canWrite,
   canArchive,
   initiallyOpen,
@@ -170,6 +187,7 @@ function EntryCard({
   studentId: string;
   entry: IncidentReportEntryResponse;
   recipient: string;
+  candidates: StaffMember[];
   canWrite: boolean;
   canArchive: boolean;
   initiallyOpen: boolean;
@@ -195,6 +213,11 @@ function EntryCard({
           {entry.author_name && (
             <p className="mt-1 text-xs text-ink-muted">
               הוזן על ידי: {entry.author_name}
+            </p>
+          )}
+          {entry.signer_name && (
+            <p className="mt-1 text-xs text-ink-muted">
+              חתום על ידי: {entry.signer_name}
             </p>
           )}
         </div>
@@ -242,6 +265,8 @@ function EntryCard({
             <IncidentReportForm
               initial={fieldsOf(entry)}
               recipient={recipient}
+              signerCandidates={candidates}
+              currentSignerName={entry.signer_name}
               submitLabel="שמירה"
               pending={mutation.isPending}
               error={mutation.error}

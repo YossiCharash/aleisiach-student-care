@@ -56,7 +56,10 @@ export const LESSON_SECTIONS: { key: TextKey; title: string }[] = [
   },
 ];
 
-export function emptyIncidentFields(eventDate: string): IncidentReportFields {
+export function emptyIncidentFields(
+  eventDate: string,
+  signerId: string | null = null
+): IncidentReportFields {
   return {
     event_date: eventDate,
     event_time: null,
@@ -80,6 +83,7 @@ export function emptyIncidentFields(eventDate: string): IncidentReportFields {
     lessons_learned: "",
     corrective_action_plan: "",
     filler_role: "",
+    signer_id: signerId,
   };
 }
 

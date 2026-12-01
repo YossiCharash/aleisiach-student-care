@@ -10,8 +10,12 @@ export const queryKeys = {
   socialNote: (studentId: string) => ["students", studentId, "social-note"] as const,
   functionalReport: (studentId: string) =>
     ["students", studentId, "functional-report"] as const,
+  functionalSignerCandidates: (studentId: string) =>
+    ["students", studentId, "functional-report", "signer-candidates"] as const,
   incidentReports: (studentId: string) =>
     ["students", studentId, "incident-reports"] as const,
+  incidentSignerCandidates: (studentId: string) =>
+    ["students", studentId, "incident-reports", "signer-candidates"] as const,
   riskAssessments: (studentId: string) =>
     ["students", studentId, "risk-assessments"] as const,
   riskResponsibleCandidates: (studentId: string) =>

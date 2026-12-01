@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import type { IncidentReportFields } from "@/lib/api/types";
+import type { IncidentReportFields, StaffMember } from "@/lib/api/types";
+import { SignerSelect } from "@/components/SignerSelect";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Textarea } from "@/components/ui/Textarea";
 import { Input } from "@/components/ui/Input";
@@ -25,6 +26,8 @@ type Update = <K extends keyof IncidentReportFields>(
 export function IncidentReportForm({
   initial,
   recipient,
+  signerCandidates,
+  currentSignerName = null,
   submitLabel,
   pending,
   error,
@@ -33,6 +36,8 @@ export function IncidentReportForm({
 }: {
   initial: IncidentReportFields;
   recipient: string;
+  signerCandidates: StaffMember[];
+  currentSignerName?: string | null;
   submitLabel: string;
   pending: boolean;
   error: unknown;
@@ -247,6 +252,14 @@ export function IncidentReportForm({
           <TextSections draft={draft} update={update} sections={LESSON_SECTIONS} />
         </CardContent>
       </Card>
+
+      <SignerSelect
+        id="ir-signer"
+        candidates={signerCandidates}
+        value={draft.signer_id}
+        currentName={currentSignerName}
+        onChange={(value) => update("signer_id", value)}
+      />
 
       {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
 

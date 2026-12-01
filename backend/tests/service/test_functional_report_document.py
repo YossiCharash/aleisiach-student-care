@@ -121,3 +121,12 @@ def test_issue_metadata_appears_in_the_header_card() -> None:
     assert "הופק על ידי" in html
     assert "מפיקה" in html
     assert "23/09/2026" in html
+
+
+def test_signer_is_printed_only_when_chosen() -> None:
+    signed = _document().single_html(_history(_entry(signer_name="מנהלת")), _issue())
+    unsigned = _document().single_html(_history(_entry()), _issue())
+
+    assert "חתום על ידי" in signed
+    assert "מנהלת" in signed
+    assert "חתום על ידי" not in unsigned
