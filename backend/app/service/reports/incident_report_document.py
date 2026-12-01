@@ -175,11 +175,15 @@ class IncidentReportDocument:
     def _footer(self, entry: IncidentReportEntryResponse) -> str:
         return (
             '<div class="footer">'
-            '<div class="field signature"><span class="label">חתימה: </span>'
+            + self._signer(entry)
+            + '<div class="field signature"><span class="label">חתימה: </span>'
             '<span class="signature-line"></span></div>'
             f'<p class="note">{escape(_ATTACHMENT_NOTE)}</p>'
             "</div>"
         )
+
+    def _signer(self, entry: IncidentReportEntryResponse) -> str:
+        return self._shell.field("חתום על ידי", entry.signer_name) if entry.signer_name else ""
 
     def _time(self, value: time | None) -> str:
         return value.strftime("%H:%M") if value is not None else ""

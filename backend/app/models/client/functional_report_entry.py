@@ -39,6 +39,7 @@ class FunctionalReportEntry(TenantScoped, Base):
     independence_life_skills_domain: Mapped[str] = mapped_column(Text, nullable=False, default="")
     summary_recommendations: Mapped[str] = mapped_column(Text, nullable=False, default="")
     author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    signer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )

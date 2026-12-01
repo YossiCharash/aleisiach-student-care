@@ -11,6 +11,7 @@ from backend.app.client.reports.functional_report_repository import FunctionalRe
 from backend.app.client.students.student_details_repository import StudentDetailsRepository
 from backend.app.client.students.student_repository import StudentRepository
 from backend.app.client.users.user_repository import UserRepository
+from backend.app.errors.service.invalid_signer_error import InvalidSignerError
 from backend.app.errors.service.not_found_error import NotFoundError
 from backend.app.models.client.audit_action import AuditAction
 from backend.app.models.client.audit_log import AuditLog
@@ -27,6 +28,7 @@ from backend.app.schema.service.student_access_scope import StudentAccessScope
 from backend.app.service.audit.audit_logger import AuditLogger
 from backend.app.service.reports.functional_report_service import FunctionalReportService
 from backend.app.service.students.student_access_guard import StudentAccessGuard
+from backend.app.service.users.signer_resolver import SignerResolver
 from backend.app.utils.service.clock import Clock
 from backend.tests.support.seeding import seed_actor
 
@@ -66,6 +68,7 @@ def _setup(session: Session) -> tuple[FunctionalReportService, uuid.UUID, uuid.U
         FunctionalReportRepository(session),
         StudentDetailsRepository(session),
         UserRepository(session),
+        SignerResolver(UserRepository(session)),
         StudentAccessGuard(StudentRepository(session)),
         AuditLogger(AuditLogRepository(session)),
         Clock(),
@@ -174,3 +177,37 @@ def test_changes_are_audited(db_session: Session) -> None:
 def test_request_requires_at_least_one_section() -> None:
     with pytest.raises(ValidationError):
         FunctionalReportUpdateRequest(general_background="   ")
+
+
+def test_signer_is_stored_named_and_audited(db_session: Session) -> None:
+    service, student_id, actor = _setup(db_session)
+    signed = _request().model_copy(update={"signer_id": actor})
+
+    created = service.create(student_id, signed, _ALL, actor)
+    kept = service.update(
+        student_id, created.id, FunctionalReportUpdateRequest(general_background="x"), _ALL, actor
+    )
+    cleared = FunctionalReportUpdateRequest(general_background="x", signer_id=None)
+    service.update(student_id, created.id, cleared, _ALL, actor)
+
+    assert created.signer_id == actor
+    assert created.signer_name == "Actor"
+    assert kept.signer_id == actor
+    assert service.history(student_id, _ALL).entries[0].signer_id is None
+    logs = list(db_session.scalars(select(AuditLog).order_by(AuditLog.created_at)))
+    assert ["signer_id" in log.changes for log in logs] == [True, False, True]
+
+
+def test_unknown_signer_is_rejected(db_session: Session) -> None:
+    service, student_id, actor = _setup(db_session)
+
+    with pytest.raises(InvalidSignerError):
+        service.create(
+            student_id, _request().model_copy(update={"signer_id": uuid.uuid4()}), _ALL, actor
+        )
+
+
+def test_signer_candidates_list_managers(db_session: Session) -> None:
+    service, student_id, actor = _setup(db_session)
+
+    assert [member.id for member in service.signer_candidates(student_id, _ALL)] == [actor]

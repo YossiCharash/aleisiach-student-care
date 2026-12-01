@@ -1158,6 +1158,30 @@ details PDF like every other empty field.
 Audit lists it among the changed fields. Read/write access follows the rest of Tab 4's identity
 section.
 
+---
+
+## ADR-046 — Functional and incident reports: optional "חתום על ידי" manager (2026-12-01)
+
+**Decision (per the user):** the functional report (Tab 5, Form 33) and the incident report
+(Form 35) each get an optional **"חתום על ידי"** field: one manager of the institution who signs
+the report. Anyone who may write the report fills the form, but only a manager signs it.
+
+- **Who is listed:** the institution's **active managers** only
+  (`GET /students/{id}/functional-report/signer-candidates` for managers,
+  `GET /students/{id}/incident-reports/signer-candidates` for managers and instructors).
+- **Default:** a new report starts with the saving user as signer when that user is a manager;
+  an instructor starts with none. The field may be cleared — saving without a signer is valid.
+- **Server check:** `SignerResolver` rejects (422 `invalid_signer`) a user who is not an active
+  manager in the student's institution. A signer who has since been disabled or changed role is
+  kept when the report is edited without changing the signer.
+- **Unchanged:** "נכתב על ידי" / "הוזן על ידי" stays the user who saved the report, and the
+  incident report keeps its "תפקיד" field.
+- **Display:** the history card and the PDF show "חתום על ידי: <name>" only when a signer is set
+  (in the incident PDF, above the signature line).
+- **Data model:** migration `0047_report_signer` adds a nullable `signer_id` (FK `users.id`) to
+  `functional_report_entries` and `incident_reports`. Audit lists `signer_id` among the changed
+  fields when it changes.
+
 ## Open / deferred items (not yet ADRs)
 - **Tab 4 extra sections** — the manager builds the headings/sub-headings themselves in Settings
   (ADR-011 mechanism implemented); no fixed names needed.

@@ -198,3 +198,29 @@ def test_report_requires_authentication(
     student_id = seed_student(seed_workshop("Aleph"))
 
     assert api.get(_url(student_id)).status_code == 401
+
+
+def test_manager_picks_a_signer_from_managers_only(
+    api: TestClient,
+    seed_workshop: SeedWorkshop,
+    seed_student: SeedStudent,
+    seed_user: SeedUser,
+    auth_headers: AuthHeaders,
+) -> None:
+    workshop_id = seed_workshop("Aleph")
+    student_id = seed_student(workshop_id)
+    boss = seed_user("boss", UserRole.MANAGER)
+    teacher = seed_user("teacher", UserRole.INSTRUCTOR, workshop_id=workshop_id)
+    headers = auth_headers(api, "boss")
+
+    candidates = api.get(_url(student_id, "/signer-candidates"), headers=headers)
+    signed = api.post(_url(student_id), headers=headers, json={**_BODY, "signer_id": str(boss.id)})
+    rejected = api.post(
+        _url(student_id), headers=headers, json={**_BODY, "signer_id": str(teacher.id)}
+    )
+    blocked = api.get(_url(student_id, "/signer-candidates"), headers=auth_headers(api, "teacher"))
+
+    assert [member["id"] for member in candidates.json()] == [str(boss.id)]
+    assert signed.json()["signer_name"] == "User"
+    assert rejected.status_code == 422
+    assert blocked.status_code == 403

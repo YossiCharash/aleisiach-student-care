@@ -9,5 +9,7 @@ class IncidentReportEntryResponse(IncidentReportFields):
     student_id: uuid.UUID
     author_id: uuid.UUID
     author_name: str | None = None
+    signer_id: uuid.UUID | None = None
+    signer_name: str | None = None
     created_at: datetime
     updated_at: datetime

@@ -17,11 +17,13 @@ from backend.app.schema.routes.incident_report_history_response import (
     IncidentReportHistoryResponse,
 )
 from backend.app.schema.routes.incident_report_request import IncidentReportRequest
+from backend.app.schema.routes.staff_member_response import StaffMemberResponse
 from backend.app.service.audit.audit_logger import AuditLogger
 from backend.app.service.reports.incident_report_document import IncidentReportDocument
 from backend.app.service.reports.incident_report_service import IncidentReportService
 from backend.app.service.students.student_access_guard import StudentAccessGuard
 from backend.app.service.students.student_access_policy import StudentAccessPolicy
+from backend.app.service.users.signer_resolver import SignerResolver
 from backend.app.utils.routes.pdf_disposition import pdf_content_disposition
 from backend.app.utils.service.clock import Clock
 
@@ -33,6 +35,7 @@ def get_incident_report_service(
         IncidentReportRepository(session),
         StudentDetailsRepository(session),
         UserRepository(session),
+        SignerResolver(UserRepository(session)),
         StudentAccessGuard(StudentRepository(session)),
         AuditLogger(AuditLogRepository(session)),
         Clock(),
@@ -61,6 +64,13 @@ def list_incident_reports(
     student_id: uuid.UUID, service: ServiceDep, user: CurrentUser
 ) -> IncidentReportHistoryResponse:
     return service.history(student_id, StudentAccessPolicy.scope_for(user))
+
+
+@router.get("/signer-candidates", response_model=list[StaffMemberResponse])
+def list_signer_candidates(
+    student_id: uuid.UUID, service: ServiceDep, writer: ManagerOrInstructor
+) -> list[StaffMemberResponse]:
+    return service.signer_candidates(student_id, StudentAccessPolicy.scope_for(writer))
 
 
 @router.post("", response_model=IncidentReportEntryResponse, status_code=status.HTTP_201_CREATED)

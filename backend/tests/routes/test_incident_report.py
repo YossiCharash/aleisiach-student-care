@@ -237,3 +237,29 @@ def test_instructor_cannot_edit_or_archive_other_workshop_report(
 
     assert put.status_code == 404
     assert archive.status_code == 403
+
+
+def test_instructor_picks_a_manager_as_signer(
+    api: TestClient,
+    seed_workshop: SeedWorkshop,
+    seed_student: SeedStudent,
+    seed_user: SeedUser,
+    auth_headers: AuthHeaders,
+) -> None:
+    workshop_id = seed_workshop("Aleph")
+    student_id = seed_student(workshop_id)
+    boss = seed_user("boss", UserRole.MANAGER)
+    teacher = seed_user("teacher", UserRole.INSTRUCTOR, workshop_id=workshop_id)
+    headers = auth_headers(api, "teacher")
+
+    candidates = api.get(_url(student_id, "/signer-candidates"), headers=headers)
+    signed = api.post(_url(student_id), headers=headers, json={**_BODY, "signer_id": str(boss.id)})
+    rejected = api.post(
+        _url(student_id), headers=headers, json={**_BODY, "signer_id": str(teacher.id)}
+    )
+
+    assert [member["id"] for member in candidates.json()] == [str(boss.id)]
+    assert signed.status_code == 201
+    assert signed.json()["signer_id"] == str(boss.id)
+    assert rejected.status_code == 422
+    assert rejected.json()["code"] == "invalid_signer"

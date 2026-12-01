@@ -1,3 +1,4 @@
+import uuid
 from typing import Self
 
 from pydantic import model_validator
@@ -8,6 +9,8 @@ from backend.app.schema.routes.incident_report_fields import IncidentReportField
 
 
 class IncidentReportRequest(IncidentReportFields):
+    signer_id: uuid.UUID | None = None
+
     @model_validator(mode="after")
     def _require_description(self) -> Self:
         if not self.description.strip():
