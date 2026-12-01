@@ -60,7 +60,10 @@ export function IncidentReportTab({ studentId }: { studentId: string }): ReactNo
     enabled: canWrite,
   });
   const candidates = candidatesQuery.data ?? [];
-  const defaultSigner = user && permissions.canManage(user) ? user.id : null;
+  const defaultSigner: StaffMember | null =
+    user && permissions.canManage(user)
+      ? { id: user.id, full_name: user.full_name }
+      : null;
 
   if (query.isLoading) {
     return <LoadingState />;
@@ -145,7 +148,7 @@ function NewReport({
   studentId: string;
   recipient: string;
   candidates: StaffMember[];
-  defaultSigner: string | null;
+  defaultSigner: StaffMember | null;
   onDone: () => void;
 }): ReactNode {
   const invalidate = useInvalidate(studentId);
@@ -162,9 +165,10 @@ function NewReport({
     <div className="space-y-3">
       <h3 className="text-base font-semibold text-ink">דיווח אירוע חריג חדש</h3>
       <IncidentReportForm
-        initial={emptyIncidentFields(todayIso(), defaultSigner)}
+        initial={emptyIncidentFields(todayIso(), defaultSigner?.id ?? null)}
         recipient={recipient}
         signerCandidates={candidates}
+        currentSignerName={defaultSigner?.full_name ?? null}
         submitLabel="שמירת הדו״ח"
         pending={mutation.isPending}
         error={mutation.error}

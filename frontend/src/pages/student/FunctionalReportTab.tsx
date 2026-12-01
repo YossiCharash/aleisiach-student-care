@@ -73,7 +73,10 @@ export function FunctionalReportTab({ studentId }: { studentId: string }): React
     enabled: canWrite,
   });
   const candidates = candidatesQuery.data ?? [];
-  const defaultSigner = user && permissions.canManage(user) ? user.id : null;
+  const defaultSigner: StaffMember | null =
+    user && permissions.canManage(user)
+      ? { id: user.id, full_name: user.full_name }
+      : null;
 
   if (query.isLoading) {
     return <LoadingState />;
@@ -304,13 +307,13 @@ function NewReportForm({
 }: {
   studentId: string;
   candidates: StaffMember[];
-  defaultSigner: string | null;
+  defaultSigner: StaffMember | null;
   onDone: () => void;
 }): ReactNode {
   const queryClient = useQueryClient();
   const [reportDate, setReportDate] = useState(todayIso);
   const [draft, setDraft] = useState<FunctionalReportSections>(EMPTY_SECTIONS);
-  const [signerId, setSignerId] = useState<string | null>(defaultSigner);
+  const [signerId, setSignerId] = useState<string | null>(defaultSigner?.id ?? null);
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -355,6 +358,7 @@ function NewReportForm({
           id="fr-signer-new"
           candidates={candidates}
           value={signerId}
+          currentName={defaultSigner?.full_name ?? null}
           onChange={setSignerId}
         />
 

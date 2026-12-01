@@ -98,10 +98,11 @@ class FunctionalReportService:
     ) -> FunctionalReportEntryResponse:
         student = self._guard.require(student_id, scope)
         entry = self._require_entry(student_id, entry_id)
-        self._signers.validate(student, request.signer_id, entry.signer_id)
-        changes = [*self._sections(), *self._signer_change(entry.signer_id, request.signer_id)]
+        signer_id = self._requested_signer(entry, request)
+        self._signers.validate(student, signer_id, entry.signer_id)
+        changes = [*self._sections(), *self._signer_change(entry.signer_id, signer_id)]
         self._apply_sections(entry, request)
-        entry.signer_id = request.signer_id
+        entry.signer_id = signer_id
         self._reports.flush()
         self._record(actor_id, AuditAction.UPDATE, entry.id, changes)
         return self._to_response(entry)
@@ -121,6 +122,11 @@ class FunctionalReportService:
         self._reports.flush()
         self._record(actor_id, AuditAction.ARCHIVE, entry.id, ["is_archived"])
         return self._to_response(entry)
+
+    def _requested_signer(
+        self, entry: FunctionalReportEntry, request: FunctionalReportUpdateRequest
+    ) -> uuid.UUID | None:
+        return request.signer_id if "signer_id" in request.model_fields_set else entry.signer_id
 
     def _signer_change(self, previous: uuid.UUID | None, requested: uuid.UUID | None) -> list[str]:
         return ["signer_id"] if previous != requested else []

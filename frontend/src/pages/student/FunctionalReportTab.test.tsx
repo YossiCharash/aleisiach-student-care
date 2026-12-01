@@ -192,4 +192,16 @@ describe("FunctionalReportTab", () => {
 
     expect(await screen.findByText("חתום על ידי: רונית")).toBeInTheDocument();
   });
+
+  it("shows the default signer even before the managers list loads", async () => {
+    signedInAs("manager");
+    candidatesMock.mockReturnValue(new Promise(() => {}));
+    listMock.mockResolvedValue(history([]));
+
+    renderWithClient(<FunctionalReportTab studentId="s1" />);
+
+    await userEvent.click(await screen.findByText("דוח תפקודי חדש"));
+    expect(screen.getByLabelText("חתום על ידי")).toHaveValue("u1");
+    expect(screen.getByRole("option", { name: "מור" })).toBeInTheDocument();
+  });
 });

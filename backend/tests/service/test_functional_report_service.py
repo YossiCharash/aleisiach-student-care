@@ -184,13 +184,18 @@ def test_signer_is_stored_named_and_audited(db_session: Session) -> None:
     signed = _request().model_copy(update={"signer_id": actor})
 
     created = service.create(student_id, signed, _ALL, actor)
-    service.update(student_id, created.id, _request(), _ALL, actor)
+    kept = service.update(
+        student_id, created.id, FunctionalReportUpdateRequest(general_background="x"), _ALL, actor
+    )
+    cleared = FunctionalReportUpdateRequest(general_background="x", signer_id=None)
+    service.update(student_id, created.id, cleared, _ALL, actor)
 
     assert created.signer_id == actor
     assert created.signer_name == "Actor"
+    assert kept.signer_id == actor
     assert service.history(student_id, _ALL).entries[0].signer_id is None
     logs = list(db_session.scalars(select(AuditLog).order_by(AuditLog.created_at)))
-    assert all("signer_id" in log.changes for log in logs)
+    assert ["signer_id" in log.changes for log in logs] == [True, False, True]
 
 
 def test_unknown_signer_is_rejected(db_session: Session) -> None:
