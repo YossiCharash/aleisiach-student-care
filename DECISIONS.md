@@ -821,7 +821,8 @@ name**, an optional **content date** ("תאריך במקרה שיש"), the **iss
 **`<student> - <document>.pdf`** in Hebrew.
 
 - **"הופק על ידי" = the signed-in user who clicks export**, and the issue date = today — distinct
-  from "נכתב על ידי" (the content author) that the official forms (33/39) still show.
+  from "נכתב על ידי" (the content author) that the reception report (Form 39) still shows (the
+  functional report prints an empty "חתום ע"י" line instead — ADR-046).
 - Layout: brand-green header band (logo + title + institution) · lime accent stripe · אפרפר metadata
   card · per-page footer with issuer, institution and page numbers.
 
@@ -1154,6 +1155,15 @@ details PDF like every other empty field.
 (`String(40)`, the same limit as a contact's phone). API: `phone` on the details GET/PUT body.
 Audit lists it among the changed fields. Read/write access follows the rest of Tab 4's identity
 section.
+
+---
+
+## ADR-046 — Functional report PDF: empty "חתום ע"י" line instead of "נכתב על ידי" (2026-12-02)
+
+**Decision (per the user):** the functional report PDF (Form 33, per-report and combined) no longer
+prints the author ("נכתב על ידי"). Each report ends with an **empty "חתום ע"י" signature line**
+for a hand signature, styled like the incident report's. "הופק על ידי" stays in the shared header
+card (ADR-032). The author is still stored and shown on screen; only the PDF changed.
 
 ## Open / deferred items (not yet ADRs)
 - **Tab 4 extra sections** — the manager builds the headings/sub-headings themselves in Settings

@@ -362,7 +362,8 @@ on purpose: it has no access to any of these.
     **auto-filled** from the student + Tab 4 details; the issuer ("נכתב על ידי") and date are
     **auto-captured** from the manager who saves. **Manager-only** — instructors and professional
     teachers are blocked, so the tab is hidden and the API answers 403 (ADR-044, 2026-11-15; was read
-    only for both). Server-side **WeasyPrint PDF** export. (Changed
+    only for both). Server-side **WeasyPrint PDF** export — the PDF does **not** print "נכתב על
+    ידי"; each report ends with an **empty "חתום ע"י" signature line** (ADR-046, 2026-12-02). (Changed
     2026-09-08, ADR-020 — superseded the earlier read-only surfacing of the Tab 4 emotional-identity
     and communication cards; those cards stay in Tab 4.)
   - **Incident report** (אירוע חריג — טופס 35): placed **after the functional report**. A **dated,
