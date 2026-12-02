@@ -28,6 +28,7 @@ def upgrade() -> None:
             f"UPDATE {table} SET signer_ids = json_build_array(signer_id::text) "
             "WHERE signer_id IS NOT NULL"
         )
+        op.alter_column(table, "signer_ids", server_default=None)
         op.drop_constraint(f"fk_{table}_signer", table, type_="foreignkey")
         op.drop_column(table, "signer_id")
 

@@ -189,7 +189,9 @@ class FunctionalReportService:
             report_date=entry.report_date,
             author_id=entry.author_id,
             author_name=self._author_name(entry.author_id, author_names),
-            signers=self._signers.members(entry.signer_ids, {}),
+            signers=self._signers.members(
+                entry.signer_ids, author_names if author_names is not None else {}
+            ),
             created_at=entry.created_at,
             updated_at=entry.updated_at,
             **{name: getattr(entry, name) for name in self._sections()},

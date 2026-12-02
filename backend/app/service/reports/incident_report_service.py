@@ -170,7 +170,9 @@ class IncidentReportService:
             student_id=report.student_id,
             author_id=report.author_id,
             author_name=self._author_name(report.author_id, author_names),
-            signers=self._signers.members(report.signer_ids, {}),
+            signers=self._signers.members(
+                report.signer_ids, author_names if author_names is not None else {}
+            ),
             created_at=report.created_at,
             updated_at=report.updated_at,
             **{name: getattr(report, name) for name in self._fields()},
