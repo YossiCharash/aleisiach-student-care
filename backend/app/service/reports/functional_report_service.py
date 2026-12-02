@@ -75,16 +75,16 @@ class FunctionalReportService:
         author_id: uuid.UUID,
     ) -> FunctionalReportEntryResponse:
         student = self._guard.require(student_id, scope)
-        self._signers.validate(student, request.signer_id, None)
+        self._signers.validate(student, request.signer_ids, [])
         entry = FunctionalReportEntry(
             student_id=student_id,
             report_date=request.report_date,
             author_id=author_id,
-            signer_id=request.signer_id,
+            signer_ids=self._stored(request.signer_ids),
         )
         self._apply_sections(entry, request)
         self._reports.add(entry)
-        changes = ["report_date", *self._sections(), *self._signer_change(None, request.signer_id)]
+        changes = ["report_date", *self._sections(), *self._signer_change([], entry.signer_ids)]
         self._record(author_id, AuditAction.CREATE, entry.id, changes)
         return self._to_response(entry)
 
@@ -98,11 +98,12 @@ class FunctionalReportService:
     ) -> FunctionalReportEntryResponse:
         student = self._guard.require(student_id, scope)
         entry = self._require_entry(student_id, entry_id)
-        signer_id = self._requested_signer(entry, request)
-        self._signers.validate(student, signer_id, entry.signer_id)
-        changes = [*self._sections(), *self._signer_change(entry.signer_id, signer_id)]
+        signer_ids = self._requested_signers(entry, request)
+        self._signers.validate(student, signer_ids, entry.signer_ids)
+        stored = self._stored(signer_ids)
+        changes = [*self._sections(), *self._signer_change(entry.signer_ids, stored)]
         self._apply_sections(entry, request)
-        entry.signer_id = signer_id
+        entry.signer_ids = stored
         self._reports.flush()
         self._record(actor_id, AuditAction.UPDATE, entry.id, changes)
         return self._to_response(entry)
@@ -123,13 +124,18 @@ class FunctionalReportService:
         self._record(actor_id, AuditAction.ARCHIVE, entry.id, ["is_archived"])
         return self._to_response(entry)
 
-    def _requested_signer(
+    def _requested_signers(
         self, entry: FunctionalReportEntry, request: FunctionalReportUpdateRequest
-    ) -> uuid.UUID | None:
-        return request.signer_id if "signer_id" in request.model_fields_set else entry.signer_id
+    ) -> list[uuid.UUID]:
+        if "signer_ids" in request.model_fields_set:
+            return request.signer_ids
+        return [uuid.UUID(value) for value in entry.signer_ids]
 
-    def _signer_change(self, previous: uuid.UUID | None, requested: uuid.UUID | None) -> list[str]:
-        return ["signer_id"] if previous != requested else []
+    def _stored(self, signer_ids: list[uuid.UUID]) -> list[str]:
+        return [str(signer_id) for signer_id in signer_ids]
+
+    def _signer_change(self, previous: list[str], requested: list[str]) -> list[str]:
+        return ["signer_ids"] if previous != requested else []
 
     def _sections(self) -> tuple[str, ...]:
         return FunctionalReportSections.section_names()
@@ -183,17 +189,13 @@ class FunctionalReportService:
             report_date=entry.report_date,
             author_id=entry.author_id,
             author_name=self._author_name(entry.author_id, author_names),
-            signer_id=entry.signer_id,
-            signer_name=self._signer_name(entry.signer_id, author_names),
+            signers=self._signers.members(
+                entry.signer_ids, author_names if author_names is not None else {}
+            ),
             created_at=entry.created_at,
             updated_at=entry.updated_at,
             **{name: getattr(entry, name) for name in self._sections()},
         )
-
-    def _signer_name(
-        self, signer_id: uuid.UUID | None, cache: dict[uuid.UUID, str | None] | None
-    ) -> str | None:
-        return self._author_name(signer_id, cache) if signer_id is not None else None
 
     def _author_name(
         self,

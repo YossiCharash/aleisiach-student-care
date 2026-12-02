@@ -184,18 +184,19 @@ def test_other_text_is_dropped_when_other_is_not_chosen() -> None:
 
 def test_signer_is_stored_named_and_audited(db_session: Session) -> None:
     service, student_id, _, actor = _setup(db_session)
-    signed = _request().model_copy(update={"signer_id": actor})
+    instructor = seed_actor(db_session, "instructor")
+    signed = _request().model_copy(update={"signer_ids": [actor, instructor]})
 
     created = service.create(student_id, signed, _ALL, actor)
     service.update(student_id, created.id, _request(), _ALL, actor)
 
-    assert created.signer_id == actor
-    assert created.signer_name == "Actor"
-    assert service.history(student_id, _ALL).entries[0].signer_name is None
+    assert [member.id for member in created.signers] == [actor, instructor]
+    assert created.signers[0].full_name == "Actor"
+    assert service.history(student_id, _ALL).entries[0].signers == []
     update_log = db_session.scalars(
         select(AuditLog).where(AuditLog.action == AuditAction.UPDATE)
     ).one()
-    assert update_log.changes == ["signer_id"]
+    assert update_log.changes == ["signer_ids"]
 
 
 def test_unknown_signer_is_rejected(db_session: Session) -> None:
@@ -203,11 +204,11 @@ def test_unknown_signer_is_rejected(db_session: Session) -> None:
 
     with pytest.raises(InvalidSignerError):
         service.create(
-            student_id, _request().model_copy(update={"signer_id": uuid.uuid4()}), _ALL, actor
+            student_id, _request().model_copy(update={"signer_ids": [uuid.uuid4()]}), _ALL, actor
         )
 
 
-def test_signer_candidates_list_managers(db_session: Session) -> None:
+def test_signer_candidates_list_active_users(db_session: Session) -> None:
     service, student_id, _, actor = _setup(db_session)
 
     assert [member.id for member in service.signer_candidates(student_id, _ALL)] == [actor]

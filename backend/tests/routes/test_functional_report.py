@@ -200,7 +200,7 @@ def test_report_requires_authentication(
     assert api.get(_url(student_id)).status_code == 401
 
 
-def test_manager_picks_a_signer_from_managers_only(
+def test_manager_picks_several_signers_from_active_users(
     api: TestClient,
     seed_workshop: SeedWorkshop,
     seed_student: SeedStudent,
@@ -213,14 +213,16 @@ def test_manager_picks_a_signer_from_managers_only(
     teacher = seed_user("teacher", UserRole.INSTRUCTOR, workshop_id=workshop_id)
     headers = auth_headers(api, "boss")
 
+    signers = [str(boss.id), str(teacher.id)]
+
     candidates = api.get(_url(student_id, "/signer-candidates"), headers=headers)
-    signed = api.post(_url(student_id), headers=headers, json={**_BODY, "signer_id": str(boss.id)})
+    signed = api.post(_url(student_id), headers=headers, json={**_BODY, "signer_ids": signers})
     rejected = api.post(
-        _url(student_id), headers=headers, json={**_BODY, "signer_id": str(teacher.id)}
+        _url(student_id), headers=headers, json={**_BODY, "signer_ids": [str(uuid.uuid4())]}
     )
     blocked = api.get(_url(student_id, "/signer-candidates"), headers=auth_headers(api, "teacher"))
 
-    assert [member["id"] for member in candidates.json()] == [str(boss.id)]
-    assert signed.json()["signer_name"] == "User"
+    assert {member["id"] for member in candidates.json()} == set(signers)
+    assert [member["id"] for member in signed.json()["signers"]] == signers
     assert rejected.status_code == 422
     assert blocked.status_code == 403

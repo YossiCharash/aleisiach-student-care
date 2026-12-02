@@ -73,10 +73,9 @@ export function FunctionalReportTab({ studentId }: { studentId: string }): React
     enabled: canWrite,
   });
   const candidates = candidatesQuery.data ?? [];
-  const defaultSigner: StaffMember | null =
-    user && permissions.canManage(user)
-      ? { id: user.id, full_name: user.full_name }
-      : null;
+  const defaultSigner: StaffMember | null = user
+    ? { id: user.id, full_name: user.full_name }
+    : null;
 
   if (query.isLoading) {
     return <LoadingState />;
@@ -194,9 +193,9 @@ function EntryCard({
               נכתב על ידי: {entry.author_name}
             </p>
           )}
-          {entry.signer_name && (
+          {entry.signers.length > 0 && (
             <p className="mt-1 text-xs text-ink-muted">
-              חתום על ידי: {entry.signer_name}
+              חתום על ידי: {entry.signers.map((member) => member.full_name).join(", ")}
             </p>
           )}
         </div>
@@ -313,14 +312,16 @@ function NewReportForm({
   const queryClient = useQueryClient();
   const [reportDate, setReportDate] = useState(todayIso);
   const [draft, setDraft] = useState<FunctionalReportSections>(EMPTY_SECTIONS);
-  const [signerId, setSignerId] = useState<string | null>(defaultSigner?.id ?? null);
+  const [signerIds, setSignerIds] = useState<string[]>(
+    defaultSigner ? [defaultSigner.id] : []
+  );
 
   const mutation = useMutation({
     mutationFn: () =>
       functionalReportApi.create(studentId, {
         report_date: reportDate,
         ...draft,
-        signer_id: signerId,
+        signer_ids: signerIds,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
@@ -355,11 +356,10 @@ function NewReportForm({
         />
 
         <SignerSelect
-          id="fr-signer-new"
           candidates={candidates}
-          value={signerId}
-          currentName={defaultSigner?.full_name ?? null}
-          onChange={setSignerId}
+          value={signerIds}
+          current={defaultSigner ? [defaultSigner] : []}
+          onChange={setSignerIds}
         />
 
         {mutation.isError && <Alert tone="error">{errorMessage(mutation.error)}</Alert>}
@@ -393,11 +393,16 @@ function EditEntryForm({
 }): ReactNode {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<FunctionalReportSections>(() => sectionsOf(entry));
-  const [signerId, setSignerId] = useState<string | null>(entry.signer_id);
+  const [signerIds, setSignerIds] = useState<string[]>(() =>
+    entry.signers.map((member) => member.id)
+  );
 
   const mutation = useMutation({
     mutationFn: () =>
-      functionalReportApi.update(studentId, entry.id, { ...draft, signer_id: signerId }),
+      functionalReportApi.update(studentId, entry.id, {
+        ...draft,
+        signer_ids: signerIds,
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.functionalReport(studentId),
@@ -413,11 +418,10 @@ function EditEntryForm({
         onChange={(key, value) => setDraft((prev) => ({ ...prev, [key]: value }))}
       />
       <SignerSelect
-        id={`fr-signer-${entry.id}`}
         candidates={candidates}
-        value={signerId}
-        currentName={entry.signer_name}
-        onChange={setSignerId}
+        value={signerIds}
+        current={entry.signers}
+        onChange={setSignerIds}
       />
       {mutation.isError && <Alert tone="error">{errorMessage(mutation.error)}</Alert>}
       <div className="flex justify-start gap-2">

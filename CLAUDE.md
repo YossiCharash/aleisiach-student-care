@@ -361,9 +361,9 @@ on purpose: it has no access to any of these.
     free-text sections (רקע כללי · התחום התעסוקתי · התחום ההתנהגותי-רגשי · התחום התקשורתי-חברתי ·
     תחום עצמאות וכישורי חיים · סיכום והמלצות). The identity header (שם · ת"ז · תאריך לידה) is
     **auto-filled** from the student + Tab 4 details; the issuer ("נכתב על ידי") and date are
-    **auto-captured** from the manager who saves; an optional **"חתום על ידי"** picks one of the
-    institution's active managers as the signer (defaults to the saving manager; shown on the card
-    and in the PDF when set — ADR-046). The **PDF does not print "נכתב על ידי"** — only "חתום על
+    **auto-captured** from the manager who saves; an optional **"חתום על ידי"** picks **one or more**
+    of the institution's active users (any role) as signers (defaults to the saving user; shown on
+    the card and in the PDF when set — ADR-046, multi-signer ADR-048). The **PDF does not print "נכתב על ידי"** — only "חתום על
     ידי" (when set) and the shared header's "הופק על ידי" (ADR-047; the card still shows the
     author). **Manager-only** — instructors and professional
     teachers are blocked, so the tab is hidden and the API answers 403 (ADR-044, 2026-11-15; was read
@@ -376,9 +376,9 @@ on purpose: it has no access to any of these.
     event (multi-select + "אחר" text) · description (required) · staff present · affected service
     recipients · warning signs · actions taken · "referred to" decision (multi-select + "אחר" text) ·
     reasons · manager-updated date/time · four lessons-learned fields · form filler role (no filler name) ·
-    an optional **"חתום על ידי"** — one of the institution's active managers, pickable by any writer
-    (defaults to the saving user when a manager; shown on the card and above the PDF signature line
-    — ADR-046). The
+    an optional **"חתום על ידי"** — **one or more** of the institution's active users (any role)
+    (defaults to the saving user; shown on the card and above the PDF signature line
+    — ADR-046, multi-signer ADR-048). The
     **recipient line (שם + ת"ז) is auto-filled** from the student. History newest first, **edit**,
     archive-only **delete (manager only)**, **per-report + combined PDF** with an empty signature line.
     **Managers write any student; instructors write their own workshop's students; professional

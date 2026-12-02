@@ -441,8 +441,7 @@ export interface FunctionalReportEntryResponse extends FunctionalReportSections 
   report_date: string;
   author_id: string;
   author_name: string | null;
-  signer_id: string | null;
-  signer_name: string | null;
+  signers: StaffMember[];
   created_at: string;
   updated_at: string;
 }
@@ -456,7 +455,7 @@ export interface FunctionalReportHistoryResponse {
 }
 
 export interface FunctionalReportUpdateRequest extends FunctionalReportSections {
-  signer_id: string | null;
+  signer_ids: string[];
 }
 
 export interface FunctionalReportCreateRequest extends FunctionalReportUpdateRequest {
@@ -504,15 +503,18 @@ export interface IncidentReportFields {
   lessons_learned: string;
   corrective_action_plan: string;
   filler_role: string;
-  signer_id: string | null;
+  signer_ids: string[];
 }
 
-export interface IncidentReportEntryResponse extends IncidentReportFields {
+export interface IncidentReportEntryResponse extends Omit<
+  IncidentReportFields,
+  "signer_ids"
+> {
   id: string;
   student_id: string;
   author_id: string;
   author_name: string | null;
-  signer_name: string | null;
+  signers: StaffMember[];
   created_at: string;
   updated_at: string;
 }

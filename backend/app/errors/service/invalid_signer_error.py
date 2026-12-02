@@ -6,4 +6,4 @@ class InvalidSignerError(AppError):
     code = "invalid_signer"
 
     def __init__(self) -> None:
-        super().__init__("החותם שנבחר אינו מנהל פעיל במוסד.")
+        super().__init__("אחד החותמים שנבחרו אינו משתמש פעיל במוסד.")

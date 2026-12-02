@@ -35,6 +35,7 @@ const candidatesMock = vi.mocked(functionalReportApi.signerCandidates);
 const MANAGERS = [
   { id: "u1", full_name: "מור" },
   { id: "m2", full_name: "רונית" },
+  { id: "i3", full_name: "יוסי" },
 ];
 
 function signedInAs(role: UserRole): void {
@@ -57,8 +58,7 @@ function entry(
     summary_recommendations: "ממשיכים בתוכנית",
     author_id: "u2",
     author_name: "רכזת",
-    signer_id: null,
-    signer_name: null,
+    signers: [],
     created_at: "2026-09-08T10:00:00Z",
     updated_at: "2026-09-08T10:00:00Z",
     ...overrides,
@@ -161,7 +161,7 @@ describe("FunctionalReportTab", () => {
     );
   });
 
-  it("signs a new report by the saving manager unless another manager is picked", async () => {
+  it("signs a new report by the saving user and lets more signers be added", async () => {
     signedInAs("manager");
     listMock.mockResolvedValue(history([]));
     createMock.mockResolvedValue(entry({ id: "e2" }));
@@ -169,31 +169,40 @@ describe("FunctionalReportTab", () => {
     renderWithClient(<FunctionalReportTab studentId="s1" />);
 
     await userEvent.click(await screen.findByText("דוח תפקודי חדש"));
-    const signer = screen.getByLabelText("חתום על ידי");
-    expect(signer).toHaveValue("u1");
-    await screen.findByRole("option", { name: "רונית" });
-    await userEvent.selectOptions(signer, "m2");
+    const signer = screen.getByRole("button", { name: "חתום על ידי" });
+    expect(signer).toHaveTextContent("מור");
+    await userEvent.click(signer);
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "רונית" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "יוסי" }));
+    await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("רקע כללי"), "רקע");
     await userEvent.click(screen.getByText("שמירת הדוח"));
 
     expect(createMock).toHaveBeenCalledWith(
       "s1",
-      expect.objectContaining({ signer_id: "m2" })
+      expect.objectContaining({ signer_ids: ["u1", "m2", "i3"] })
     );
   });
 
   it("shows who signed a report", async () => {
     signedInAs("manager");
     listMock.mockResolvedValue(
-      history([entry({ signer_id: "m2", signer_name: "רונית" })])
+      history([
+        entry({
+          signers: [
+            { id: "m2", full_name: "רונית" },
+            { id: "i3", full_name: "יוסי" },
+          ],
+        }),
+      ])
     );
 
     renderWithClient(<FunctionalReportTab studentId="s1" />);
 
-    expect(await screen.findByText("חתום על ידי: רונית")).toBeInTheDocument();
+    expect(await screen.findByText("חתום על ידי: רונית, יוסי")).toBeInTheDocument();
   });
 
-  it("shows the default signer even before the managers list loads", async () => {
+  it("shows the default signer even before the candidates list loads", async () => {
     signedInAs("manager");
     candidatesMock.mockReturnValue(new Promise(() => {}));
     listMock.mockResolvedValue(history([]));
@@ -201,7 +210,6 @@ describe("FunctionalReportTab", () => {
     renderWithClient(<FunctionalReportTab studentId="s1" />);
 
     await userEvent.click(await screen.findByText("דוח תפקודי חדש"));
-    expect(screen.getByLabelText("חתום על ידי")).toHaveValue("u1");
-    expect(screen.getByRole("option", { name: "מור" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "חתום על ידי" })).toHaveTextContent("מור");
   });
 });

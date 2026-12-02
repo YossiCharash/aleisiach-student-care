@@ -8,6 +8,7 @@ from backend.app.schema.routes.functional_report_entry_response import (
 from backend.app.schema.routes.functional_report_history_response import (
     FunctionalReportHistoryResponse,
 )
+from backend.app.schema.routes.staff_member_response import StaffMemberResponse
 from backend.app.schema.service.issue_context import IssueContext
 from backend.app.service.reports.functional_report_document import FunctionalReportDocument
 
@@ -69,7 +70,17 @@ def test_single_html_is_rtl_and_contains_all_sections() -> None:
 
 
 def test_single_html_omits_the_written_by_line() -> None:
-    html = _document().single_html(_history(_entry(signer_name="מנהלת")), _issue())
+    html = _document().single_html(
+        _history(
+            _entry(
+                signers=[
+                    StaffMemberResponse(id=uuid.uuid4(), full_name="מנהלת"),
+                    StaffMemberResponse(id=uuid.uuid4(), full_name="מדריך"),
+                ]
+            )
+        ),
+        _issue(),
+    )
 
     assert "נכתב על ידי" not in html
     assert "רכזת" not in html
@@ -129,10 +140,20 @@ def test_issue_metadata_appears_in_the_header_card() -> None:
 
 
 def test_signer_is_printed_only_when_chosen() -> None:
-    signed = _document().single_html(_history(_entry(signer_name="מנהלת")), _issue())
+    signed = _document().single_html(
+        _history(
+            _entry(
+                signers=[
+                    StaffMemberResponse(id=uuid.uuid4(), full_name="מנהלת"),
+                    StaffMemberResponse(id=uuid.uuid4(), full_name="מדריך"),
+                ]
+            )
+        ),
+        _issue(),
+    )
     unsigned = _document().single_html(_history(_entry()), _issue())
 
     assert "חתום על ידי" in signed
-    assert "מנהלת" in signed
+    assert "מנהלת, מדריך" in signed
     assert "חתום על ידי" not in unsigned
     assert 'class="footer"' not in unsigned

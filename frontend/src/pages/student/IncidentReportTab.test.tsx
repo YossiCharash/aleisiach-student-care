@@ -36,6 +36,7 @@ const candidatesMock = vi.mocked(incidentReportApi.signerCandidates);
 const MANAGERS = [
   { id: "u1", full_name: "מור" },
   { id: "m2", full_name: "רונית" },
+  { id: "i3", full_name: "יוסי" },
 ];
 
 function signedInAs(role: UserRole): void {
@@ -58,7 +59,7 @@ function entry(
     student_id: "s1",
     author_id: "u2",
     author_name: "רכזת",
-    signer_name: null,
+    signers: [],
     created_at: "2026-09-08T10:00:00Z",
     updated_at: "2026-09-08T10:00:00Z",
     ...overrides,
@@ -179,7 +180,7 @@ describe("IncidentReportTab", () => {
     expect(updateMock.mock.calls[0][2]).not.toHaveProperty("id");
   });
 
-  it("lets an instructor pick a manager as the signer", async () => {
+  it("lets an instructor sign with several users, instructors included", async () => {
     signedInAs("instructor");
     listMock.mockResolvedValue(history([]));
     createMock.mockResolvedValue(entry({ id: "e2" }));
@@ -187,27 +188,37 @@ describe("IncidentReportTab", () => {
     renderWithClient(<IncidentReportTab studentId="s1" />);
 
     await userEvent.click(await screen.findByText("דיווח אירוע חריג חדש"));
-    const signer = screen.getByLabelText("חתום על ידי");
-    expect(signer).toHaveValue("");
-    await screen.findByRole("option", { name: "רונית" });
-    await userEvent.selectOptions(signer, "m2");
+    const signer = screen.getByRole("button", { name: "חתום על ידי" });
+    expect(signer).toHaveTextContent("מור");
+    await userEvent.click(signer);
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "מור" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "רונית" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "יוסי" }));
+    await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("תיאור האירוע"), "נפל בחצר");
     await userEvent.click(screen.getByText("שמירת הדו״ח"));
 
     expect(createMock).toHaveBeenCalledWith(
       "s1",
-      expect.objectContaining({ signer_id: "m2" })
+      expect.objectContaining({ signer_ids: ["m2", "i3"] })
     );
   });
 
   it("shows who signed a report", async () => {
     signedInAs("manager");
     listMock.mockResolvedValue(
-      history([entry({ signer_id: "m2", signer_name: "רונית" })])
+      history([
+        entry({
+          signers: [
+            { id: "m2", full_name: "רונית" },
+            { id: "i3", full_name: "יוסי" },
+          ],
+        }),
+      ])
     );
 
     renderWithClient(<IncidentReportTab studentId="s1" />);
 
-    expect(await screen.findByText("חתום על ידי: רונית")).toBeInTheDocument();
+    expect(await screen.findByText("חתום על ידי: רונית, יוסי")).toBeInTheDocument();
   });
 });

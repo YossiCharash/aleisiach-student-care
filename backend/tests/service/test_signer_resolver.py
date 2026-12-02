@@ -33,42 +33,55 @@ def _change(
     session.flush()
 
 
-def test_candidates_are_only_active_managers(db_session: Session) -> None:
+def test_candidates_are_every_active_user_of_the_institution(db_session: Session) -> None:
     resolver, student, manager = _setup(db_session)
     instructor = seed_actor(db_session, "instructor")
     _change(db_session, instructor, role=UserRole.INSTRUCTOR)
+    teacher = seed_actor(db_session, "teacher")
+    _change(db_session, teacher, role=UserRole.PROFESSIONAL_TEACHER)
     disabled = seed_actor(db_session, "gone")
     _change(db_session, disabled, status=UserStatus.DISABLED)
     invited = seed_actor(db_session, "invited")
     _change(db_session, invited, status=UserStatus.INVITED)
 
-    ids = [member.id for member in resolver.candidates(student)]
+    ids = {member.id for member in resolver.candidates(student)}
 
-    assert ids == [manager]
+    assert ids == {manager, instructor, teacher}
 
 
-def test_validate_accepts_none_and_active_managers(db_session: Session) -> None:
+def test_validate_accepts_no_signers_and_several_active_users(db_session: Session) -> None:
     resolver, student, manager = _setup(db_session)
-
-    resolver.validate(student, None, None)
-    resolver.validate(student, manager, None)
-
-
-def test_validate_rejects_unknown_and_non_manager_users(db_session: Session) -> None:
-    resolver, student, _ = _setup(db_session)
     instructor = seed_actor(db_session, "instructor")
     _change(db_session, instructor, role=UserRole.INSTRUCTOR)
 
-    with pytest.raises(InvalidSignerError):
-        resolver.validate(student, instructor, None)
-    with pytest.raises(InvalidSignerError):
-        resolver.validate(student, uuid.uuid4(), None)
+    resolver.validate(student, [], [])
+    resolver.validate(student, [manager, instructor], [])
 
 
-def test_validate_keeps_a_signer_who_is_no_longer_eligible(db_session: Session) -> None:
+def test_validate_rejects_unknown_and_inactive_users(db_session: Session) -> None:
+    resolver, student, manager = _setup(db_session)
+    invited = seed_actor(db_session, "invited")
+    _change(db_session, invited, status=UserStatus.INVITED)
+
+    with pytest.raises(InvalidSignerError):
+        resolver.validate(student, [manager, invited], [])
+    with pytest.raises(InvalidSignerError):
+        resolver.validate(student, [uuid.uuid4()], [])
+
+
+def test_validate_keeps_a_signer_who_is_no_longer_active(db_session: Session) -> None:
     resolver, student, manager = _setup(db_session)
     _change(db_session, manager, status=UserStatus.DISABLED)
 
-    resolver.validate(student, manager, manager)
+    resolver.validate(student, [manager], [str(manager)])
     with pytest.raises(InvalidSignerError):
-        resolver.validate(student, manager, None)
+        resolver.validate(student, [manager], [])
+
+
+def test_members_keep_order_and_skip_unknown_users(db_session: Session) -> None:
+    resolver, _, manager = _setup(db_session)
+    instructor = seed_actor(db_session, "instructor")
+
+    members = resolver.members([str(instructor), str(uuid.uuid4()), str(manager)], {})
+
+    assert [member.id for member in members] == [instructor, manager]

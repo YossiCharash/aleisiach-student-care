@@ -1,13 +1,12 @@
-import uuid
 from typing import Self
 
 from pydantic import model_validator
 
 from backend.app.schema.routes.functional_report_sections import FunctionalReportSections
+from backend.app.schema.routes.signer_selection import SignerSelection
 
 
-class FunctionalReportUpdateRequest(FunctionalReportSections):
-    signer_id: uuid.UUID | None = None
+class FunctionalReportUpdateRequest(FunctionalReportSections, SignerSelection):
 
     @model_validator(mode="after")
     def _require_content(self) -> Self:

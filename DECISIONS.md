@@ -1193,6 +1193,29 @@ the shared header card's **"הופק על ידי"** (ADR-032); with no signer, t
 author is still stored and shown on the history card. Narrows ADR-046's "Unchanged" note for the
 functional report PDF only; the incident report is unchanged.
 
+---
+
+## ADR-048 — Several signers, from any user of the institution (2026-12-02)
+
+**Decision (per the user):** "חתום על ידי" on the functional report and the incident report takes
+**several signers**, and each may be **any active user of the institution** — managers,
+instructors and professional teachers alike. Supersedes ADR-046's single manager signer.
+
+- **Who is listed:** the institution's **active users** (same `signer-candidates` endpoints).
+- **Default:** a new report starts with the saving user as its one signer (any role); more may
+  be added and all may be removed — saving without signers is valid.
+- **Server check:** `SignerResolver` rejects (422 `invalid_signer`) any id that is not an active
+  user of the student's institution; a signer who has since been disabled is kept when the
+  report is edited and that signer stays selected. Duplicates are dropped, order is kept, at
+  most 20 signers.
+- **API:** requests send `signer_ids: string[]`; responses return `signers: [{id, full_name}]`.
+  An update of the functional report without `signer_ids` keeps the current signers.
+- **Display:** the history card and the PDF show "חתום על ידי: <name>, <name>" only when at
+  least one signer is set.
+- **Data model:** migration `0048_report_signers` replaces `signer_id` with a JSON `signer_ids`
+  list on `functional_report_entries` and `incident_reports`, copying any existing signer. Audit
+  lists `signer_ids` among the changed fields when the list changes.
+
 ## Open / deferred items (not yet ADRs)
 - **Tab 4 extra sections** — the manager builds the headings/sub-headings themselves in Settings
   (ADR-011 mechanism implemented); no fixed names needed.
