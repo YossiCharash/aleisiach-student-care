@@ -183,7 +183,10 @@ class IncidentReportDocument:
         )
 
     def _signer(self, entry: IncidentReportEntryResponse) -> str:
-        return self._shell.field("חתום על ידי", entry.signer_name) if entry.signer_name else ""
+        if not entry.signers:
+            return ""
+        names = ", ".join(member.full_name or "" for member in entry.signers)
+        return self._shell.field("חתום על ידי", names)
 
     def _time(self, value: time | None) -> str:
         return value.strftime("%H:%M") if value is not None else ""

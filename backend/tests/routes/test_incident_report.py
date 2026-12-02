@@ -239,7 +239,7 @@ def test_instructor_cannot_edit_or_archive_other_workshop_report(
     assert archive.status_code == 403
 
 
-def test_instructor_picks_a_manager_as_signer(
+def test_instructor_picks_several_signers_including_instructors(
     api: TestClient,
     seed_workshop: SeedWorkshop,
     seed_student: SeedStudent,
@@ -252,14 +252,16 @@ def test_instructor_picks_a_manager_as_signer(
     teacher = seed_user("teacher", UserRole.INSTRUCTOR, workshop_id=workshop_id)
     headers = auth_headers(api, "teacher")
 
+    signers = [str(teacher.id), str(boss.id)]
+
     candidates = api.get(_url(student_id, "/signer-candidates"), headers=headers)
-    signed = api.post(_url(student_id), headers=headers, json={**_BODY, "signer_id": str(boss.id)})
+    signed = api.post(_url(student_id), headers=headers, json={**_BODY, "signer_ids": signers})
     rejected = api.post(
-        _url(student_id), headers=headers, json={**_BODY, "signer_id": str(teacher.id)}
+        _url(student_id), headers=headers, json={**_BODY, "signer_ids": [str(uuid.uuid4())]}
     )
 
-    assert [member["id"] for member in candidates.json()] == [str(boss.id)]
+    assert {member["id"] for member in candidates.json()} == set(signers)
     assert signed.status_code == 201
-    assert signed.json()["signer_id"] == str(boss.id)
+    assert [member["id"] for member in signed.json()["signers"]] == signers
     assert rejected.status_code == 422
     assert rejected.json()["code"] == "invalid_signer"

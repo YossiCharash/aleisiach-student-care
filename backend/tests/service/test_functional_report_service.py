@@ -181,21 +181,22 @@ def test_request_requires_at_least_one_section() -> None:
 
 def test_signer_is_stored_named_and_audited(db_session: Session) -> None:
     service, student_id, actor = _setup(db_session)
-    signed = _request().model_copy(update={"signer_id": actor})
+    instructor = seed_actor(db_session, "instructor")
+    signed = _request().model_copy(update={"signer_ids": [actor, instructor]})
 
     created = service.create(student_id, signed, _ALL, actor)
     kept = service.update(
         student_id, created.id, FunctionalReportUpdateRequest(general_background="x"), _ALL, actor
     )
-    cleared = FunctionalReportUpdateRequest(general_background="x", signer_id=None)
+    cleared = FunctionalReportUpdateRequest(general_background="x", signer_ids=[])
     service.update(student_id, created.id, cleared, _ALL, actor)
 
-    assert created.signer_id == actor
-    assert created.signer_name == "Actor"
-    assert kept.signer_id == actor
-    assert service.history(student_id, _ALL).entries[0].signer_id is None
+    assert [member.id for member in created.signers] == [actor, instructor]
+    assert created.signers[0].full_name == "Actor"
+    assert [member.id for member in kept.signers] == [actor, instructor]
+    assert service.history(student_id, _ALL).entries[0].signers == []
     logs = list(db_session.scalars(select(AuditLog).order_by(AuditLog.created_at)))
-    assert ["signer_id" in log.changes for log in logs] == [True, False, True]
+    assert ["signer_ids" in log.changes for log in logs] == [True, False, True]
 
 
 def test_unknown_signer_is_rejected(db_session: Session) -> None:
@@ -203,11 +204,11 @@ def test_unknown_signer_is_rejected(db_session: Session) -> None:
 
     with pytest.raises(InvalidSignerError):
         service.create(
-            student_id, _request().model_copy(update={"signer_id": uuid.uuid4()}), _ALL, actor
+            student_id, _request().model_copy(update={"signer_ids": [uuid.uuid4()]}), _ALL, actor
         )
 
 
-def test_signer_candidates_list_managers(db_session: Session) -> None:
+def test_signer_candidates_list_active_users(db_session: Session) -> None:
     service, student_id, actor = _setup(db_session)
 
     assert [member.id for member in service.signer_candidates(student_id, _ALL)] == [actor]

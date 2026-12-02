@@ -36,12 +36,15 @@ function recipientOf(history: IncidentReportHistoryResponse): string {
     : history.student_name;
 }
 
-const FIELD_KEYS = Object.keys(emptyIncidentFields("")) as (keyof IncidentReportFields)[];
+const FIELD_KEYS = Object.keys(emptyIncidentFields("")).filter(
+  (key) => key !== "signer_ids"
+) as (keyof IncidentReportEntryResponse)[];
 
 function fieldsOf(entry: IncidentReportEntryResponse): IncidentReportFields {
-  return Object.fromEntries(
+  const fields = Object.fromEntries(
     FIELD_KEYS.map((key) => [key, entry[key]])
   ) as unknown as IncidentReportFields;
+  return { ...fields, signer_ids: entry.signers.map((member) => member.id) };
 }
 
 export function IncidentReportTab({ studentId }: { studentId: string }): ReactNode {
@@ -60,10 +63,9 @@ export function IncidentReportTab({ studentId }: { studentId: string }): ReactNo
     enabled: canWrite,
   });
   const candidates = candidatesQuery.data ?? [];
-  const defaultSigner: StaffMember | null =
-    user && permissions.canManage(user)
-      ? { id: user.id, full_name: user.full_name }
-      : null;
+  const defaultSigner: StaffMember | null = user
+    ? { id: user.id, full_name: user.full_name }
+    : null;
 
   if (query.isLoading) {
     return <LoadingState />;
@@ -165,10 +167,10 @@ function NewReport({
     <div className="space-y-3">
       <h3 className="text-base font-semibold text-ink">דיווח אירוע חריג חדש</h3>
       <IncidentReportForm
-        initial={emptyIncidentFields(todayIso(), defaultSigner?.id ?? null)}
+        initial={emptyIncidentFields(todayIso(), defaultSigner ? [defaultSigner.id] : [])}
         recipient={recipient}
         signerCandidates={candidates}
-        currentSignerName={defaultSigner?.full_name ?? null}
+        currentSigners={defaultSigner ? [defaultSigner] : []}
         submitLabel="שמירת הדו״ח"
         pending={mutation.isPending}
         error={mutation.error}
@@ -219,9 +221,9 @@ function EntryCard({
               הוזן על ידי: {entry.author_name}
             </p>
           )}
-          {entry.signer_name && (
+          {entry.signers.length > 0 && (
             <p className="mt-1 text-xs text-ink-muted">
-              חתום על ידי: {entry.signer_name}
+              חתום על ידי: {entry.signers.map((member) => member.full_name).join(", ")}
             </p>
           )}
         </div>
@@ -270,7 +272,7 @@ function EntryCard({
               initial={fieldsOf(entry)}
               recipient={recipient}
               signerCandidates={candidates}
-              currentSignerName={entry.signer_name}
+              currentSigners={entry.signers}
               submitLabel="שמירה"
               pending={mutation.isPending}
               error={mutation.error}

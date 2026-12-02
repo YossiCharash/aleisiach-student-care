@@ -68,13 +68,13 @@ class IncidentReportService:
         author_id: uuid.UUID,
     ) -> IncidentReportEntryResponse:
         student = self._guard.require(student_id, scope)
-        self._signers.validate(student, request.signer_id, None)
+        self._signers.validate(student, request.signer_ids, [])
         report = IncidentReport(
-            student_id=student_id, author_id=author_id, signer_id=request.signer_id
+            student_id=student_id, author_id=author_id, signer_ids=self._stored(request.signer_ids)
         )
         self._apply_fields(report, request)
         self._reports.add(report)
-        changes = [*self._fields(), *self._signer_change(None, request.signer_id)]
+        changes = [*self._fields(), *self._signer_change([], report.signer_ids)]
         self._record(author_id, AuditAction.CREATE, report.id, changes)
         return self._to_response(report)
 
@@ -88,13 +88,14 @@ class IncidentReportService:
     ) -> IncidentReportEntryResponse:
         student = self._guard.require(student_id, scope)
         report = self._require_report(student_id, report_id)
-        self._signers.validate(student, request.signer_id, report.signer_id)
+        self._signers.validate(student, request.signer_ids, report.signer_ids)
+        stored = self._stored(request.signer_ids)
         changed = [
             name for name in self._fields() if getattr(report, name) != getattr(request, name)
         ]
-        changed += self._signer_change(report.signer_id, request.signer_id)
+        changed += self._signer_change(report.signer_ids, stored)
         self._apply_fields(report, request)
-        report.signer_id = request.signer_id
+        report.signer_ids = stored
         self._reports.flush()
         self._record(actor_id, AuditAction.UPDATE, report.id, changed)
         return self._to_response(report)
@@ -115,8 +116,11 @@ class IncidentReportService:
         self._record(actor_id, AuditAction.ARCHIVE, report.id, ["is_archived"])
         return self._to_response(report)
 
-    def _signer_change(self, previous: uuid.UUID | None, requested: uuid.UUID | None) -> list[str]:
-        return ["signer_id"] if previous != requested else []
+    def _stored(self, signer_ids: list[uuid.UUID]) -> list[str]:
+        return [str(signer_id) for signer_id in signer_ids]
+
+    def _signer_change(self, previous: list[str], requested: list[str]) -> list[str]:
+        return ["signer_ids"] if previous != requested else []
 
     def _fields(self) -> tuple[str, ...]:
         return IncidentReportFields.field_names()
@@ -166,17 +170,11 @@ class IncidentReportService:
             student_id=report.student_id,
             author_id=report.author_id,
             author_name=self._author_name(report.author_id, author_names),
-            signer_id=report.signer_id,
-            signer_name=self._signer_name(report.signer_id, author_names),
+            signers=self._signers.members(report.signer_ids, {}),
             created_at=report.created_at,
             updated_at=report.updated_at,
             **{name: getattr(report, name) for name in self._fields()},
         )
-
-    def _signer_name(
-        self, signer_id: uuid.UUID | None, cache: dict[uuid.UUID, str | None] | None
-    ) -> str | None:
-        return self._author_name(signer_id, cache) if signer_id is not None else None
 
     def _author_name(
         self,

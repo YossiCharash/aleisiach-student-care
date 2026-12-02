@@ -1,4 +1,3 @@
-import uuid
 from typing import Self
 
 from pydantic import model_validator
@@ -6,10 +5,10 @@ from pydantic import model_validator
 from backend.app.models.client.incident_nature import IncidentNature
 from backend.app.models.client.incident_referral import IncidentReferral
 from backend.app.schema.routes.incident_report_fields import IncidentReportFields
+from backend.app.schema.routes.signer_selection import SignerSelection
 
 
-class IncidentReportRequest(IncidentReportFields):
-    signer_id: uuid.UUID | None = None
+class IncidentReportRequest(IncidentReportFields, SignerSelection):
 
     @model_validator(mode="after")
     def _require_description(self) -> Self:

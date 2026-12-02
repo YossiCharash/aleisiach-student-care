@@ -9,6 +9,7 @@ from backend.app.schema.routes.incident_report_entry_response import IncidentRep
 from backend.app.schema.routes.incident_report_history_response import (
     IncidentReportHistoryResponse,
 )
+from backend.app.schema.routes.staff_member_response import StaffMemberResponse
 from backend.app.schema.service.issue_context import IssueContext
 from backend.app.service.reports.incident_report_document import IncidentReportDocument
 
@@ -124,9 +125,19 @@ def test_recipient_without_national_id_shows_name_only() -> None:
 
 
 def test_signer_is_printed_only_when_chosen() -> None:
-    signed = _document().single_html(_history(_entry(signer_name="מנהלת")), _issue())
+    signed = _document().single_html(
+        _history(
+            _entry(
+                signers=[
+                    StaffMemberResponse(id=uuid.uuid4(), full_name="מנהלת"),
+                    StaffMemberResponse(id=uuid.uuid4(), full_name="מדריך"),
+                ]
+            )
+        ),
+        _issue(),
+    )
     unsigned = _document().single_html(_history(_entry()), _issue())
 
     assert "חתום על ידי" in signed
-    assert "מנהלת" in signed
+    assert "מנהלת, מדריך" in signed
     assert "חתום על ידי" not in unsigned

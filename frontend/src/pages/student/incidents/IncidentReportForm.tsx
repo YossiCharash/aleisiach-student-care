@@ -27,7 +27,7 @@ export function IncidentReportForm({
   initial,
   recipient,
   signerCandidates,
-  currentSignerName = null,
+  currentSigners = [],
   submitLabel,
   pending,
   error,
@@ -37,7 +37,7 @@ export function IncidentReportForm({
   initial: IncidentReportFields;
   recipient: string;
   signerCandidates: StaffMember[];
-  currentSignerName?: string | null;
+  currentSigners?: StaffMember[];
   submitLabel: string;
   pending: boolean;
   error: unknown;
@@ -254,11 +254,10 @@ export function IncidentReportForm({
       </Card>
 
       <SignerSelect
-        id="ir-signer"
         candidates={signerCandidates}
-        value={draft.signer_id}
-        currentName={currentSignerName}
-        onChange={(value) => update("signer_id", value)}
+        value={draft.signer_ids}
+        current={currentSigners}
+        onChange={(value) => update("signer_ids", value)}
       />
 
       {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}

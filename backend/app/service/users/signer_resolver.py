@@ -1,10 +1,10 @@
 import uuid
+from collections.abc import Iterable
 
 from backend.app.client.users.user_repository import UserRepository
 from backend.app.errors.service.invalid_signer_error import InvalidSignerError
 from backend.app.models.client.student import Student
 from backend.app.models.client.user import User
-from backend.app.models.client.user_role import UserRole
 from backend.app.models.client.user_status import UserStatus
 from backend.app.schema.routes.staff_member_response import StaffMemberResponse
 
@@ -17,21 +17,34 @@ class SignerResolver:
         return [
             StaffMemberResponse(id=user.id, full_name=user.full_name)
             for user in self._users.list_all()
-            if self._is_active_manager(user, student)
+            if self._is_active_member(user, student)
         ]
 
     def validate(
-        self, student: Student, signer_id: uuid.UUID | None, current: uuid.UUID | None
+        self, student: Student, signer_ids: Iterable[uuid.UUID], current: Iterable[str]
     ) -> None:
-        if signer_id is None or signer_id == current:
-            return
-        user = self._users.get(signer_id)
-        if user is None or not self._is_active_manager(user, student):
-            raise InvalidSignerError()
+        kept = {uuid.UUID(value) for value in current}
+        for signer_id in signer_ids:
+            user = self._users.get(signer_id)
+            if user is None or user.institution_id != student.institution_id:
+                raise InvalidSignerError()
+            if signer_id not in kept and user.status != UserStatus.ACTIVE:
+                raise InvalidSignerError()
 
-    def _is_active_manager(self, user: User, student: Student) -> bool:
-        return (
-            user.institution_id == student.institution_id
-            and user.role == UserRole.MANAGER
-            and user.status == UserStatus.ACTIVE
-        )
+    def members(
+        self, signer_ids: Iterable[str], cache: dict[uuid.UUID, str | None]
+    ) -> list[StaffMemberResponse]:
+        return [
+            StaffMemberResponse(id=signer_id, full_name=name)
+            for signer_id in map(uuid.UUID, signer_ids)
+            if (name := self._name(signer_id, cache)) is not None
+        ]
+
+    def _name(self, user_id: uuid.UUID, cache: dict[uuid.UUID, str | None]) -> str | None:
+        if user_id not in cache:
+            user = self._users.get(user_id)
+            cache[user_id] = user.full_name if user is not None else None
+        return cache[user_id]
+
+    def _is_active_member(self, user: User, student: Student) -> bool:
+        return user.institution_id == student.institution_id and user.status == UserStatus.ACTIVE
