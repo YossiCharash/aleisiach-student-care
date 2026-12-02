@@ -66,8 +66,20 @@ def test_single_html_is_rtl_and_contains_all_sections() -> None:
     assert "רקע כללי" in html
     assert "התחום התעסוקתי" in html
     assert "תחום עצמאות וכישורי חיים" in html
-    assert "נכתב על ידי" in html
-    assert "רכזת" in html
+
+
+def test_single_html_omits_the_written_by_line() -> None:
+    html = _document().single_html(_history(_entry()), _issue())
+
+    assert "נכתב על ידי" not in html
+    assert "רכזת" not in html
+
+
+def test_every_entry_ends_with_an_empty_signed_by_line() -> None:
+    html = _document().combined_html(_history(_entry(), _entry()), _issue())
+
+    assert html.count('חתום ע"י') == 2
+    assert html.count('class="signature-line"') == 2
 
 
 def test_single_html_shows_the_report_date() -> None:

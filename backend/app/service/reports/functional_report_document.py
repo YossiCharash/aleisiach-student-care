@@ -58,7 +58,7 @@ class FunctionalReportDocument:
             if show_date
             else ""
         )
-        return f'<div class="entry">{heading}{self._sections(entry)}{self._footer(entry)}</div>'
+        return f'<div class="entry">{heading}{self._sections(entry)}{self._footer()}</div>'
 
     def _sections(self, entry: FunctionalReportEntryResponse) -> str:
         return "".join(
@@ -67,9 +67,11 @@ class FunctionalReportDocument:
             for field, title in _SECTION_TITLES
         )
 
-    def _footer(self, entry: FunctionalReportEntryResponse) -> str:
+    def _footer(self) -> str:
         return (
-            '<div class="footer">' + self._shell.field("נכתב על ידי", entry.author_name) + "</div>"
+            '<div class="footer"><div class="field signature">'
+            '<span class="label">חתום ע"י: </span>'
+            '<span class="signature-line"></span></div></div>'
         )
 
     def _css(self) -> str:
@@ -84,4 +86,7 @@ class FunctionalReportDocument:
             f".empty{{color:{self._brand.muted_color}}}"
             f".footer{{margin-top:24pt;border-top:1px solid {self._brand.muted_color};"
             "padding-top:8pt}"
+            ".signature{margin-top:14pt}"
+            ".signature-line{display:inline-block;width:5cm;"
+            f"border-bottom:1px solid {self._brand.text_color}}}"
         )
