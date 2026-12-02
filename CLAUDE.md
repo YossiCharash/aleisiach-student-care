@@ -363,7 +363,9 @@ on purpose: it has no access to any of these.
     **auto-filled** from the student + Tab 4 details; the issuer ("נכתב על ידי") and date are
     **auto-captured** from the manager who saves; an optional **"חתום על ידי"** picks one of the
     institution's active managers as the signer (defaults to the saving manager; shown on the card
-    and in the PDF when set — ADR-046). **Manager-only** — instructors and professional
+    and in the PDF when set — ADR-046). The **PDF does not print "נכתב על ידי"** — only "חתום על
+    ידי" (when set) and the shared header's "הופק על ידי" (ADR-047; the card still shows the
+    author). **Manager-only** — instructors and professional
     teachers are blocked, so the tab is hidden and the API answers 403 (ADR-044, 2026-11-15; was read
     only for both). Server-side **WeasyPrint PDF** export. (Changed
     2026-09-08, ADR-020 — superseded the earlier read-only surfacing of the Tab 4 emotional-identity

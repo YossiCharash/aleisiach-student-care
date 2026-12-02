@@ -427,7 +427,7 @@ client/pdf/weasyprint_pdf_renderer.py → HTML → PDF (data: protocol only)
   `StudentAccessGuard` (so PDF access matches page access — cross-scope/archived → 404), the issuer
   from the current user (`user.full_name`), and the issue date from `Clock().today()`. **"Issued-by"
   is the user who exports**, distinct from the content author ("נכתב על ידי") kept in the official
-  forms.
+  forms (the functional report PDF no longer prints it — ADR-047).
 - **Filename** — `utils/routes/pdf_disposition.py::pdf_content_disposition` builds
   `Content-Disposition: inline; filename="document.pdf"; filename*=UTF-8''<encoded>` where the name is
   `"<student> - <document>.pdf"` in Hebrew (RFC 5987). The header is exposed through CORS
