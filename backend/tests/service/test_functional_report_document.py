@@ -66,8 +66,13 @@ def test_single_html_is_rtl_and_contains_all_sections() -> None:
     assert "רקע כללי" in html
     assert "התחום התעסוקתי" in html
     assert "תחום עצמאות וכישורי חיים" in html
-    assert "נכתב על ידי" in html
-    assert "רכזת" in html
+
+
+def test_single_html_omits_the_written_by_line() -> None:
+    html = _document().single_html(_history(_entry(signer_name="מנהלת")), _issue())
+
+    assert "נכתב על ידי" not in html
+    assert "רכזת" not in html
 
 
 def test_single_html_shows_the_report_date() -> None:
@@ -130,3 +135,4 @@ def test_signer_is_printed_only_when_chosen() -> None:
     assert "חתום על ידי" in signed
     assert "מנהלת" in signed
     assert "חתום על ידי" not in unsigned
+    assert 'class="footer"' not in unsigned

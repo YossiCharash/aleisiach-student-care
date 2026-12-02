@@ -821,7 +821,8 @@ name**, an optional **content date** ("תאריך במקרה שיש"), the **iss
 **`<student> - <document>.pdf`** in Hebrew.
 
 - **"הופק על ידי" = the signed-in user who clicks export**, and the issue date = today — distinct
-  from "נכתב על ידי" (the content author) that the official forms (33/39) still show.
+  from "נכתב על ידי" (the content author) that the reception report (Form 39) still shows (the functional report
+  PDF dropped it — ADR-047).
 - Layout: brand-green header band (logo + title + institution) · lime accent stripe · אפרפר metadata
   card · per-page footer with issuer, institution and page numbers.
 
@@ -1181,6 +1182,16 @@ the report. Anyone who may write the report fills the form, but only a manager s
 - **Data model:** migration `0047_report_signer` adds a nullable `signer_id` (FK `users.id`) to
   `functional_report_entries` and `incident_reports`. Audit lists `signer_id` among the changed
   fields when it changes.
+
+---
+
+## ADR-047 — Functional report PDF drops "נכתב על ידי" (2026-12-02)
+
+**Decision (per the user):** the functional report PDF (per-report and combined) no longer prints
+the author ("נכתב על ידי"). It shows only **"חתום על ידי"** (when a signer is set — ADR-046) and
+the shared header card's **"הופק על ידי"** (ADR-032); with no signer, the footer is omitted. The
+author is still stored and shown on the history card. Narrows ADR-046's "Unchanged" note for the
+functional report PDF only; the incident report is unchanged.
 
 ## Open / deferred items (not yet ADRs)
 - **Tab 4 extra sections** — the manager builds the headings/sub-headings themselves in Settings
