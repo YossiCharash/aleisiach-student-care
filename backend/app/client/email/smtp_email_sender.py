@@ -7,6 +7,7 @@ from backend.app.client.email.branded_email_renderer import BrandedEmailRenderer
 from backend.app.client.email.email_sender import EmailSender
 from backend.app.configuration.email.email_settings import EmailSettings
 from backend.app.schema.client.email.rendered_email import RenderedEmail
+from backend.app.schema.service.invitation_message import InvitationMessage
 from backend.app.schema.service.password_reset_message import PasswordResetMessage
 
 
@@ -15,8 +16,8 @@ class SmtpEmailSender(EmailSender):
         self._settings = settings
         self._renderer = BrandedEmailRenderer(settings)
 
-    def send_invitation(self, email: str, link: str) -> None:
-        self._deliver(self._message(email, self._renderer.invitation(link)))
+    def send_invitation(self, message: InvitationMessage) -> None:
+        self._deliver(self._message(message.email, self._renderer.invitation(message)))
 
     def send_password_reset(self, message: PasswordResetMessage) -> None:
         rendered = self._renderer.password_reset(message)

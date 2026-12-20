@@ -16,6 +16,9 @@ from backend.app.models.client.user_role import UserRole
 from backend.app.models.client.user_status import UserStatus
 from backend.app.service.audit.audit_logger import AuditLogger
 from backend.app.service.auth.credential_reset_finalizer import CredentialResetFinalizer
+from backend.app.service.auth.email_request_throttle import EmailRequestThrottle
+from backend.app.service.auth.invitation_dispatcher import InvitationDispatcher
+from backend.app.service.auth.invitation_renewal_service import InvitationRenewalService
 from backend.app.service.auth.password_reset_service import PasswordResetService
 from backend.app.service.auth.token_consumer import TokenConsumer
 from backend.app.service.auth.token_issuer import TokenIssuer
@@ -24,6 +27,7 @@ from backend.app.utils.service.password_hasher import PasswordHasher
 from backend.app.utils.service.token_factory import TokenFactory
 from backend.tests.conftest import DEFAULT_INSTITUTION_ID
 from backend.tests.service.capturing_email_sender import CapturingEmailSender
+from backend.tests.support.link_tokens import seed_account, seed_link
 
 _BASE = datetime(2026, 8, 27, 9, 0, tzinfo=UTC)
 
@@ -46,6 +50,13 @@ def _service(
     factory = TokenFactory()
     resolved_clock = clock or _FakeClock(_BASE)
     finalizer = CredentialResetFinalizer(SessionRepository(session), tokens, resolved_clock)
+    throttle = EmailRequestThrottle(AuthSettings(), resolved_clock)
+    dispatcher = InvitationDispatcher(
+        tokens, TokenIssuer(tokens, factory), sender, AuthSettings(), EmailSettings()
+    )
+    renewal = InvitationRenewalService(
+        UserRepository(session), tokens, TokenConsumer(tokens, factory), dispatcher, throttle
+    )
     return PasswordResetService(
         UserRepository(session),
         InstitutionRepository(session),
@@ -55,7 +66,8 @@ def _service(
         sender,
         AuthSettings(),
         EmailSettings(),
-        resolved_clock,
+        throttle,
+        renewal,
         finalizer,
         AuditLogger(AuditLogRepository(session)),
     )
@@ -167,3 +179,15 @@ def test_request_names_the_institution_and_username_in_the_message(
     message = sender.reset_messages[0]
     assert message.username == "manager1"
     assert message.institution_name == "מוסד בדיקה"
+
+
+def test_request_sends_a_fresh_invitation_to_someone_who_never_registered(
+    db_session: Session,
+) -> None:
+    seed_link(db_session, seed_account(db_session, UserStatus.INVITED), expired=True)
+    sender = CapturingEmailSender()
+
+    _service(db_session, PasswordHasher(), sender).request("m@example.com")
+
+    assert sender.reset_link is None
+    assert sender.invitation_link is not None

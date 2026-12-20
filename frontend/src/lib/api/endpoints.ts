@@ -40,6 +40,7 @@ import type {
   InvitationCommand,
   LabelResponse,
   LabelTreeNode,
+  LinkStatusResponse,
   LoginRequest,
   LoginResponse,
   MeetingCreateRequest,
@@ -79,8 +80,14 @@ export const authApi = {
     token: string;
     username: string;
     password: string;
-  }): Promise<UserResponse> =>
-    apiClient.postPublic<UserResponse>("/auth/invitations/accept", body),
+  }): Promise<LoginResponse> =>
+    apiClient.postPublic<LoginResponse>("/auth/invitations/accept", body),
+  invitationStatus: (token: string): Promise<LinkStatusResponse> =>
+    apiClient.postPublic<LinkStatusResponse>("/auth/invitations/status", { token }),
+  renewInvitation: (token: string): Promise<void> =>
+    apiClient.postPublic<void>("/auth/invitations/renew", { token }),
+  passwordResetStatus: (token: string): Promise<LinkStatusResponse> =>
+    apiClient.postPublic<LinkStatusResponse>("/auth/password-reset/status", { token }),
   requestPasswordReset: (email: string): Promise<void> =>
     apiClient.postPublic<void>("/auth/password-reset/request", { email }),
   confirmPasswordReset: (token: string, newPassword: string): Promise<void> =>

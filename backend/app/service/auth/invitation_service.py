@@ -75,7 +75,7 @@ class InvitationService:
         user = self._users.get(token.user_id)
         if user is None or user.status is not UserStatus.INVITED:
             raise InvalidTokenError
-        if self._users.get_by_username(username) is not None:
+        if not self._users.is_username_available(username, user.email):
             raise UsernameAlreadyUsedError
         user.username = username
         user.password_hash = self._password_hasher.hash(password)

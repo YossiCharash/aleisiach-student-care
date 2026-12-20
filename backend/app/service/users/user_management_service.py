@@ -56,7 +56,8 @@ class UserManagementService:
     def _require_email_available(self, email: str, user: User) -> None:
         if email == user.email:
             return
-        if self._users.get_by_email(email) is not None:
+        existing = self._users.get_by_email(email)
+        if existing is not None and existing.id != user.id:
             raise EmailAlreadyUsedError
 
     def _apply_update(self, user: User, request: UserUpdateRequest) -> list[str]:

@@ -106,15 +106,23 @@ instructors) and can add several at once (a list). Each added user is emailed an
 link**.
 
 **Invitation acceptance:** the link opens a page where the user sets a **username + password
-(+ confirm)** — this becomes their login credential and activates the account.
+(+ confirm)** — this becomes their login credential, activates the account and **signs the user in
+immediately**, with no second login (ADR-052).
 
-**Login:** username + password.
+An invitation is valid for **14 days** and a reset link for **24 hours** (configurable). The page
+checks the link when it opens: an already-registered user is pointed to the login page, and an
+expired or superseded invitation offers **"שלחו לי קישור חדש"**, which mails a fresh link to the
+invited address only (ADR-051).
+
+**Login:** username **or e-mail** + password; neither is case-sensitive. An e-mail registered in
+several institutions does not identify one account, so there the username is required.
 
 **Change password:** self-service, in the **"my account"** tab on the Settings page (reachable by
 every role; the management tabs stay manager-only).
 
 **Forgot password:** on the login page → enter email → **if it exists**, a password-reset email is
-sent. The UI shows the **same neutral message either way** (no email-enumeration leak).
+sent. The UI shows the **same neutral message either way** (no email-enumeration leak). Someone who was
+invited but never registered gets a fresh **invitation** instead.
 
 **Security requirements (mandatory):**
 - Passwords hashed with **bcrypt/argon2** — never stored or logged in plaintext.
@@ -244,7 +252,7 @@ on purpose: it has no access to any of these.
 
 ## 5. Screen Map (for tracking)
 
-- **Login screen** — username + password + a "forgot password" link. (2–3 design variations.)
+- **Login screen** — username or e-mail + password + a "forgot password" link. (2–3 design variations.)
 - **Institutions console** (`super_admin` only) — the list of institutions with their user and
   student counts and contact person; create an institution (name · first manager's name
   and e-mail · optional contact), edit name and contact, re-send a pending manager invitation,

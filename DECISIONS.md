@@ -1216,6 +1216,48 @@ instructors and professional teachers alike. Supersedes ADR-046's single manager
   list on `functional_report_entries` and `incident_reports`, copying any existing signer. Audit
   lists `signer_ids` among the changed fields when the list changes.
 
+## ADR-051 — Links that explain themselves, and login by e-mail (2026-12-20)
+
+**Context:** users reported "expired link" and "wrong password". Registered users reopened the
+single-use invitation as if it were the login page; invitees whose link had expired got nothing
+from "forgot password", which served active accounts only; and login required the exact case of a
+username people did not remember.
+
+**Decision (approved by the user):**
+- The invitation and reset pages check the link when they open, without consuming it. Registered →
+  "the account is already active" + login; expired or superseded → a button that mails a new
+  invitation; a spent reset link → "forgot password".
+- A renewed invitation goes **only to the address on the account**, never to whoever holds the link,
+  and is throttled together with reset requests. "Forgot password" renews an invitation too, but
+  only if one was already sent — an invitee the manager has not mailed yet is left alone.
+- Login accepts username or e-mail, case-insensitively. Username wins; an e-mail shared by several
+  active accounts is refused with the ordinary error. Existing usernames that differ only by case
+  keep working by exact match. A new username may not be another account's e-mail address.
+- Invitations last 14 days and reset links 24 hours; both stay single-use. E-mails state the
+  validity and the permanent login address.
+- The login error names the lockout as a general possibility; it never says that a given account
+  is locked or exists.
+
+**Alternatives:** reusable invitation links — rejected: a leaked mail would stay a way in. An
+institution picker at login for a shared e-mail — rejected: it reveals where an address is
+registered.
+
+## ADR-052 — Registration signs the user in (2026-12-20)
+
+**Context:** people registered and then failed at the login screen, retyping what they had just
+chosen.
+
+**Decision (requested by the user):** accepting an invitation opens a session and the page goes
+straight to the main screen. `SessionOpener` builds the same `LoginResponse` for login and for
+registration, and refuses an inactive institution, which leaves the invitation unused. Creating a
+session commits it before the token is returned, so the first screen cannot be answered 401.
+
+**Security:** the single-use link plus the password just set already prove what a login would. The
+link stays single-use: opening it again never signs anyone in.
+
+**Alternatives:** the browser calling login after registration — rejected: a second request that can
+fail separately and would keep the same confusion.
+
 ## Open / deferred items (not yet ADRs)
 - **Tab 4 extra sections** — the manager builds the headings/sub-headings themselves in Settings
   (ADR-011 mechanism implemented); no fixed names needed.

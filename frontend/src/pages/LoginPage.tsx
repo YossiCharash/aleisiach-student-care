@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/Button";
@@ -10,27 +11,40 @@ import { Alert } from "@/components/ui/Alert";
 import { errorMessage } from "@/components/ui/ErrorState";
 import { homePath } from "@/lib/auth/homePath";
 
+interface LoginLocationState {
+  from?: string;
+  notice?: "password-reset";
+}
+
+const notices = {
+  "password-reset": "הסיסמה הוחלפה. אפשר להיכנס עם הסיסמה החדשה.",
+} as const;
+
 export function LoginPage(): ReactNode {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const state = location.state as LoginLocationState | null;
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [rejected, setRejected] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent): Promise<void> {
     event.preventDefault();
     setError(null);
+    setRejected(false);
     setSubmitting(true);
     try {
       const user = await login(username, password);
-      const from = (location.state as { from?: string } | null)?.from;
+      const from = state?.from;
       const fallback = homePath(user);
       const target =
         from && from.startsWith("/") && !from.startsWith("//") ? from : fallback;
       navigate(target, { replace: true });
     } catch (caught) {
+      setRejected(caught instanceof ApiError && caught.status === 401);
       setError(errorMessage(caught, "שם המשתמש או הסיסמה שגויים."));
     } finally {
       setSubmitting(false);
@@ -38,11 +52,23 @@ export function LoginPage(): ReactNode {
   }
 
   return (
-    <AuthLayout title="כניסה למערכת" subtitle="הזינו שם משתמש וסיסמה">
+    <AuthLayout title="כניסה למערכת" subtitle="הזינו שם משתמש או דוא״ל, וסיסמה">
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && <Alert tone="error">{error}</Alert>}
+        {state?.notice && !error && <Alert tone="success">{notices[state.notice]}</Alert>}
+        {error && (
+          <Alert tone="error">
+            {error}
+            {rejected && (
+              <ul className="mt-2 list-disc space-y-1 ps-4 text-xs">
+                <li>אחרי כמה ניסיונות שגויים הכניסה ננעלת לזמן קצר.</li>
+                <li>אם הדוא״ל רשום בכמה מוסדות, יש להיכנס עם שם המשתמש.</li>
+                <li>לא זוכרים? לחצו על ״שכחתי סיסמה״ — שם המשתמש יופיע בהודעה שתישלח.</li>
+              </ul>
+            )}
+          </Alert>
+        )}
         <div>
-          <Label htmlFor="username">שם משתמש</Label>
+          <Label htmlFor="username">שם משתמש או דוא״ל</Label>
           <Input
             id="username"
             value={username}

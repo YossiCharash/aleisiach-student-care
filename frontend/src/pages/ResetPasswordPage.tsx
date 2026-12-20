@@ -7,10 +7,13 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Label } from "@/components/ui/Label";
 import { Alert } from "@/components/ui/Alert";
 import { errorMessage } from "@/components/ui/ErrorState";
+import { LoadingState } from "@/components/ui/Spinner";
+import { useLinkStatus } from "@/pages/auth/useLinkStatus";
 
 export function ResetPasswordPage(): ReactNode {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") ?? "";
+  const status = useLinkStatus("password-reset", token, authApi.passwordResetStatus);
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -27,7 +30,7 @@ export function ResetPasswordPage(): ReactNode {
     setSubmitting(true);
     try {
       await authApi.confirmPasswordReset(token, password);
-      navigate("/login", { replace: true, state: { passwordReset: true } });
+      navigate("/login", { replace: true, state: { notice: "password-reset" } });
     } catch (caught) {
       setError(errorMessage(caught, "קישור האיפוס אינו תקף או שפג תוקפו."));
     } finally {
@@ -35,10 +38,23 @@ export function ResetPasswordPage(): ReactNode {
     }
   }
 
-  if (!token) {
+  if (status === "checking") {
     return (
       <AuthLayout title="איפוס סיסמה">
-        <Alert tone="error">קישור האיפוס חסר או שגוי.</Alert>
+        <LoadingState label="בודק את הקישור…" />
+      </AuthLayout>
+    );
+  }
+
+  if (status !== "valid") {
+    return (
+      <AuthLayout title="איפוס סיסמה">
+        <Alert tone="error">
+          קישור האיפוס כבר נוצל, פג תוקפו או שגוי. אפשר לבקש קישור חדש.
+        </Alert>
+        <Button asChild className="mt-4 w-full">
+          <Link to="/forgot-password">שליחת קישור חדש</Link>
+        </Button>
         <Link
           to="/login"
           className="mt-4 block text-center text-sm text-brand hover:underline"

@@ -338,7 +338,7 @@ flowchart TD
     A3 --> B1["User opens link (token valid & unused)"]
     B1 --> B2["Set username + password (+confirm)"]
     B2 --> B3["Hash password · status=active · token used"]
-    B3 --> C1["Login: username + password"]
+    B3 --> C1["Login: username or e-mail + password"]
     subgraph Forgot["Forgot password"]
       F1["Enter email"] --> F2["If exists: AUTH_TOKEN(kind=reset) + email"]
       F2 --> F3["Neutral message either way (no enumeration)"]
@@ -348,6 +348,11 @@ flowchart TD
 
 - Passwords hashed (argon2/bcrypt). Tokens: random, stored **hashed**, single-use, time-expiring.
 - Rate-limit + lockout on login and forgot-password. National ID is **not** an auth factor.
+- `POST /auth/invitations/status` and `POST /auth/password-reset/status` report a link's state without
+  consuming it; `POST /auth/invitations/renew` mails a fresh invitation to the invited address
+  (throttled, always 202). See ADR-051.
+- `POST /auth/invitations/accept` answers like a login (token · user · institution), so registration
+  ends inside the system. `SessionOpener` issues the session for both. See ADR-052.
 - Self-service password change lives in the user's personal settings.
 - Invitations/resets are sent by email over **SMTP** (`SmtpEmailSender`, stdlib `smtplib` + STARTTLS; Gmail SMTP by default), selected via `EMAIL_PROVIDER=smtp` and configured under `configuration/email/`; dev defaults to the console sender.
 

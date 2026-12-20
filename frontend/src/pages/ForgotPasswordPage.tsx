@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/Label";
 import { Alert } from "@/components/ui/Alert";
 
 const NEUTRAL_MESSAGE =
-  'אם קיימת כתובת דוא"ל תואמת במערכת, נשלח אליה קישור לאיפוס סיסמה.';
+  "אם קיימת כתובת דוא״ל תואמת במערכת, נשלח אליה קישור להמשך הכניסה. ההודעה עשויה להגיע תוך כמה דקות; כדאי לבדוק גם בתיקיית הספאם.";
 
 export function ForgotPasswordPage(): ReactNode {
   const [email, setEmail] = useState("");

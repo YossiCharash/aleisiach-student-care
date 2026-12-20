@@ -6,3 +6,4 @@ class PasswordResetMessage(BaseModel):
     link: str
     institution_name: str
     username: str
+    valid_hours: int
