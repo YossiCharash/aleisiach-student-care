@@ -58,6 +58,12 @@ export interface PasswordChangeResponse {
   token: string;
 }
 
+export type LinkStatus = "valid" | "already_active" | "expired" | "invalid";
+
+export interface LinkStatusResponse {
+  status: LinkStatus;
+}
+
 export interface LoginRequest {
   username: string;
   password: string;

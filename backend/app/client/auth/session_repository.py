@@ -17,6 +17,9 @@ class SessionRepository:
         self._session.flush()
         return user_session
 
+    def commit(self) -> None:
+        self._session.commit()
+
     def find_by_hash(self, token_hash: str) -> UserSession | None:
         return self._session.scalar(select(UserSession).where(UserSession.token_hash == token_hash))
 

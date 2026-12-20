@@ -23,5 +23,13 @@ class EmailSettings(BaseSettings):
     def logo_url(self) -> str:
         if self.brand_logo_url:
             return self.brand_logo_url
+        return f"{self._frontend_origin}/logo.png"
+
+    @property
+    def login_url(self) -> str:
+        return f"{self._frontend_origin}/login"
+
+    @property
+    def _frontend_origin(self) -> str:
         parts = urlsplit(self.invite_base_url)
-        return f"{parts.scheme}://{parts.netloc}/logo.png"
+        return f"{parts.scheme}://{parts.netloc}"

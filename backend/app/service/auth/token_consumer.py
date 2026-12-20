@@ -13,17 +13,18 @@ class TokenConsumer:
         self._token_factory = token_factory
 
     def consume(self, raw_token: str, kind: TokenKind) -> AuthToken:
-        token = self._tokens.find_by_hash(self._token_factory.hash_token(raw_token))
-        now = datetime.now(UTC)
-        if (
-            token is None
-            or token.kind != kind
-            or token.used_at is not None
-            or self._as_utc(token.expires_at) <= now
-        ):
+        token = self.find(raw_token, kind)
+        if token is None or not self.is_usable(token):
             raise InvalidTokenError
-        token.used_at = now
+        token.used_at = datetime.now(UTC)
         return token
+
+    def find(self, raw_token: str, kind: TokenKind) -> AuthToken | None:
+        token = self._tokens.find_by_hash(self._token_factory.hash_token(raw_token))
+        return token if token is not None and token.kind == kind else None
+
+    def is_usable(self, token: AuthToken) -> bool:
+        return token.used_at is None and self._as_utc(token.expires_at) > datetime.now(UTC)
 
     @staticmethod
     def _as_utc(value: datetime) -> datetime:

@@ -23,11 +23,18 @@ import {
 } from "@/lib/auth/sessionInstitutionStorage";
 import { onUnauthorized } from "@/lib/auth/sessionEvents";
 
+interface Registration {
+  token: string;
+  username: string;
+  password: string;
+}
+
 interface AuthContextValue {
   user: UserResponse | null;
   institutionName: string | null;
   isAuthenticated: boolean;
   login: (username: string, password: string) => Promise<UserResponse>;
+  register: (registration: Registration) => Promise<UserResponse>;
   logout: () => Promise<void>;
 }
 
@@ -44,17 +51,28 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   );
   const queryClient = useQueryClient();
 
+  const startSession = useCallback((response: LoginResponse): UserResponse => {
+    setToken(response.token);
+    setStoredUser(response.user);
+    setStoredInstitutionName(response.institution_name);
+    setUser(response.user);
+    setInstitutionName(response.institution_name);
+    return response.user;
+  }, []);
+
   const login = useCallback(
-    async (username: string, password: string): Promise<UserResponse> => {
-      const response: LoginResponse = await authApi.login({ username, password });
-      setToken(response.token);
-      setStoredUser(response.user);
-      setStoredInstitutionName(response.institution_name);
-      setUser(response.user);
-      setInstitutionName(response.institution_name);
-      return response.user;
+    async (username: string, password: string): Promise<UserResponse> =>
+      startSession(await authApi.login({ username, password })),
+    [startSession]
+  );
+
+  const register = useCallback(
+    async (registration: Registration): Promise<UserResponse> => {
+      const response = await authApi.acceptInvitation(registration);
+      queryClient.clear();
+      return startSession(response);
     },
-    []
+    [queryClient, startSession]
   );
 
   useEffect(() => {
@@ -82,8 +100,15 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, institutionName, isAuthenticated: user !== null, login, logout }),
-    [user, institutionName, login, logout]
+    () => ({
+      user,
+      institutionName,
+      isAuthenticated: user !== null,
+      login,
+      register,
+      logout,
+    }),
+    [user, institutionName, login, register, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

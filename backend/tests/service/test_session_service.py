@@ -20,6 +20,15 @@ def test_create_then_resolve_returns_user_id(db_session: Session) -> None:
     assert service.resolve(token) == user_id
 
 
+def test_created_session_is_already_committed(db_session: Session) -> None:
+    service = _service(db_session)
+    token = service.create(seed_actor(db_session))
+
+    db_session.rollback()
+
+    assert service.resolve(token) is not None
+
+
 def test_revoke_invalidates_session(db_session: Session) -> None:
     service = _service(db_session)
     token = service.create(seed_actor(db_session))

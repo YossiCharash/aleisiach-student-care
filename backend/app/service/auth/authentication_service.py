@@ -36,10 +36,10 @@ class AuthenticationService:
         self._audit = audit_logger
 
     def authenticate(
-        self, username: str, password: str, context: AuthEventContext | None = None
+        self, identifier: str, password: str, context: AuthEventContext | None = None
     ) -> UserResponse:
         context = context or AuthEventContext()
-        user = self._users.get_by_username(username)
+        user = self._users.get_by_login(identifier)
         if user is None or user.status != UserStatus.ACTIVE or user.password_hash is None:
             self._password_hasher.verify_dummy(password)
             self._users.commit()

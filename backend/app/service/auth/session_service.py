@@ -28,6 +28,7 @@ class SessionService:
                 expires_at=datetime.now(UTC) + ttl,
             )
         )
+        self._sessions.commit()
         return raw
 
     def resolve(self, raw_token: str) -> uuid.UUID | None:

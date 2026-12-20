@@ -14,6 +14,7 @@ from backend.app.models.client.user_status import UserStatus
 from backend.app.utils.service.password_hasher import PasswordHasher
 from backend.app.utils.service.token_factory import TokenFactory
 from backend.tests.conftest import DEFAULT_INSTITUTION_ID
+from backend.tests.support.link_tokens import seed_account, seed_link
 
 
 def _seed_invited_user(session: Session) -> str:
@@ -47,7 +48,11 @@ def test_accept_invitation_then_login(api: TestClient, db_session: Session) -> N
         json={"token": raw_token, "username": "manager1", "password": "manager-pass-2026"},
     )
     assert accepted.status_code == 200
-    assert accepted.json()["status"] == "active"
+    assert accepted.json()["user"]["status"] == "active"
+    assert accepted.json()["institution_name"]
+
+    headers = {"Authorization": f"Bearer {accepted.json()['token']}"}
+    assert api.get("/users", headers=headers).status_code == 200
 
     ok = api.post("/auth/login", json={"username": "manager1", "password": "manager-pass-2026"})
     assert ok.status_code == 200
@@ -56,6 +61,23 @@ def test_accept_invitation_then_login(api: TestClient, db_session: Session) -> N
 
     bad = api.post("/auth/login", json={"username": "manager1", "password": "nope"})
     assert bad.status_code == 401
+
+
+def test_accepting_is_refused_while_the_institution_is_inactive(
+    api: TestClient, db_session: Session
+) -> None:
+    raw_token = _seed_invited_user(db_session)
+    institution = db_session.get(Institution, DEFAULT_INSTITUTION_ID)
+    assert institution is not None
+    institution.is_active = False
+    db_session.flush()
+
+    response = api.post(
+        "/auth/invitations/accept",
+        json={"token": raw_token, "username": "manager1", "password": "manager-pass-2026"},
+    )
+
+    assert response.json()["code"] == "institution_inactive"
 
 
 def test_disabled_invitee_cannot_accept_the_invitation(
@@ -153,3 +175,41 @@ def test_login_is_refused_while_the_institution_is_inactive(
 
     assert response.status_code == 403
     assert response.json()["code"] == "institution_inactive"
+
+
+def test_invitation_link_status_follows_the_account(api: TestClient, db_session: Session) -> None:
+    raw_token = _seed_invited_user(db_session)
+
+    before = api.post("/auth/invitations/status", json={"token": raw_token})
+    assert before.json() == {"status": "valid"}
+
+    api.post(
+        "/auth/invitations/accept",
+        json={"token": raw_token, "username": "manager1", "password": "manager-pass-2026"},
+    )
+    after = api.post("/auth/invitations/status", json={"token": raw_token})
+    assert after.json() == {"status": "already_active"}
+
+    by_email = api.post(
+        "/auth/login", json={"username": "M@example.com", "password": "manager-pass-2026"}
+    )
+    assert by_email.status_code == 200
+
+
+def test_renewing_supersedes_the_old_link(api: TestClient, db_session: Session) -> None:
+    raw_token = _seed_invited_user(db_session)
+
+    assert api.post("/auth/invitations/renew", json={"token": raw_token}).status_code == 202
+    assert api.post("/auth/invitations/renew", json={"token": "unknown"}).status_code == 202
+
+    status = api.post("/auth/invitations/status", json={"token": raw_token})
+    assert status.json() == {"status": "expired"}
+
+
+def test_password_reset_link_status(api: TestClient, db_session: Session) -> None:
+    user = seed_account(db_session, UserStatus.ACTIVE, "reset@example.com", "reset")
+    raw_token = seed_link(db_session, user, TokenKind.PASSWORD_RESET, expired=True)
+
+    status = api.post("/auth/password-reset/status", json={"token": raw_token})
+
+    assert status.json() == {"status": "expired"}

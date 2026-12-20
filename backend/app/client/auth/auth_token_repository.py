@@ -21,6 +21,10 @@ class AuthTokenRepository:
     def find_by_hash(self, token_hash: str) -> AuthToken | None:
         return self._session.scalar(select(AuthToken).where(AuthToken.token_hash == token_hash))
 
+    def was_issued(self, user_id: uuid.UUID, kind: TokenKind) -> bool:
+        statement = select(AuthToken.id).where(AuthToken.user_id == user_id, AuthToken.kind == kind)
+        return self._session.scalar(statement.limit(1)) is not None
+
     def invalidate_pending(self, user_id: uuid.UUID, kind: TokenKind, used_at: datetime) -> None:
         self._session.execute(
             update(AuthToken)

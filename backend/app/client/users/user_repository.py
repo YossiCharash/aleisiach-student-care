@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from backend.app.client.database.tenant_binding import TenantBinding
@@ -33,17 +33,45 @@ class UserRepository:
         return list(self._session.scalars(select(User).order_by(User.full_name)).all())
 
     def get_by_email(self, email: str) -> User | None:
-        return self._session.scalar(select(User).where(User.email == email))
+        return self._session.scalar(select(User).where(self._same_email(email)))
 
-    def list_active_by_email(self, email: str) -> list[User]:
+    def list_by_email(self, email: str, status: UserStatus) -> list[User]:
         with TenantBinding.platform(self._session):
             statement = (
                 select(User)
-                .where(User.email == email, User.status == UserStatus.ACTIVE)
+                .where(self._same_email(email), User.status == status)
                 .order_by(User.username)
             )
             return list(self._session.scalars(statement).all())
 
     def get_by_username(self, username: str) -> User | None:
+        matches = self._list_by_username(username)
+        exact = next((user for user in matches if user.username == username), None)
+        if exact is not None:
+            return exact
+        return matches[0] if len(matches) == 1 else None
+
+    def get_by_login(self, identifier: str) -> User | None:
+        user = self.get_by_username(identifier)
+        if user is not None:
+            return user
+        by_email = self.list_by_email(identifier, UserStatus.ACTIVE)
+        return by_email[0] if len(by_email) == 1 else None
+
+    def is_username_available(self, username: str, email: str) -> bool:
+        if self._list_by_username(username):
+            return False
+        if username.lower() == email.lower():
+            return True
         with TenantBinding.platform(self._session):
-            return self._session.scalar(select(User).where(User.username == username))
+            statement = select(User.id).where(self._same_email(username)).limit(1)
+            return self._session.scalar(statement) is None
+
+    def _list_by_username(self, username: str) -> list[User]:
+        with TenantBinding.platform(self._session):
+            statement = select(User).where(func.lower(User.username) == username.lower())
+            return list(self._session.scalars(statement).all())
+
+    @staticmethod
+    def _same_email(email: str) -> ColumnElement[bool]:
+        return func.lower(User.email) == email.lower()

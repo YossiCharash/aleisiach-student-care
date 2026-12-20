@@ -5,8 +5,8 @@ class AuthSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AUTH_", env_file=".env", extra="ignore")
 
     session_ttl_minutes: int = 480
-    invite_token_ttl_hours: int = 72
-    reset_token_ttl_hours: int = 2
+    invite_token_ttl_hours: int = 336
+    reset_token_ttl_hours: int = 24
     max_failed_logins: int = 5
     lockout_minutes: int = 15
     reset_request_interval_minutes: int = 5

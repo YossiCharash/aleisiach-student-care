@@ -1,4 +1,5 @@
 export const queryKeys = {
+  linkStatus: (kind: string, token: string) => ["link-status", kind, token] as const,
   students: ["students"] as const,
   archivedStudents: ["students", "archived"] as const,
   student: (studentId: string) => ["students", studentId] as const,

@@ -4,6 +4,7 @@ from backend.app.client.email.console_email_sender import ConsoleEmailSender
 from backend.app.client.email.smtp_email_sender import SmtpEmailSender
 from backend.app.configuration.bootstrap import Bootstrap
 from backend.app.configuration.email.email_settings import EmailSettings
+from backend.app.schema.service.invitation_message import InvitationMessage
 from backend.app.schema.service.password_reset_message import PasswordResetMessage
 
 
@@ -31,7 +32,11 @@ def _html_part(message: EmailMessage) -> str:
 def test_invitation_message_composition() -> None:
     sender = _CapturingSmtpSender(EmailSettings(from_address="no-reply@example.com"))
 
-    sender.send_invitation("user@example.com", "https://app/invite?token=abc123")
+    sender.send_invitation(
+        InvitationMessage(
+            email="user@example.com", link="https://app/invite?token=abc123", valid_hours=336
+        )
+    )
 
     message = sender.sent[0]
     assert message["To"] == "user@example.com"
@@ -54,6 +59,7 @@ def test_reset_message_composition() -> None:
             link="https://app/reset?token=xyz789",
             institution_name="מוסד בדיקה",
             username="tester",
+            valid_hours=24,
         )
     )
 

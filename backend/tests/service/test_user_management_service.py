@@ -263,3 +263,15 @@ def test_update_without_changes_is_not_audited(db_session: Session) -> None:
     )
 
     assert len(list(db_session.scalars(select(AuditLog)))) == before
+
+
+def test_changing_only_the_case_of_an_email_is_allowed(db_session: Session) -> None:
+    actor = _seed(db_session, "boss", UserRole.MANAGER)
+    target = _seed(db_session, "teacher")
+    request = UserUpdateRequest(
+        full_name=target.full_name, email="Teacher@example.com", role=target.role
+    )
+
+    result = _service(db_session).update(target.id, request, actor.id)
+
+    assert result.email == "Teacher@example.com"
