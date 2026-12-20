@@ -10,6 +10,7 @@ import { initials } from "@/lib/utils/initials";
 import { cn } from "@/lib/utils/cn";
 import { Button } from "@/components/ui/Button";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { InstitutionSwitcher } from "@/components/layout/InstitutionSwitcher";
 
 export function Sidebar(): ReactNode {
   const { user, institutionName, logout } = useAuth();
@@ -42,6 +43,8 @@ export function Sidebar(): ReactNode {
           {subtitle}
         </span>
       </Link>
+
+      {user.role === "manager" && <InstitutionSwitcher />}
 
       <nav className="flex flex-col gap-1">
         {sidebarNavItems(user).map((item) => {

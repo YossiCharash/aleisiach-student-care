@@ -41,4 +41,6 @@ export const queryKeys = {
   healthDomains: ["health-domains"] as const,
   detailOptions: ["detail-options"] as const,
   institutions: ["institutions"] as const,
+  accessibleInstitutions: ["auth", "institutions"] as const,
+  networkManagers: ["institutions", "network-managers"] as const,
 };

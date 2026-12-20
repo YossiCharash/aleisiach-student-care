@@ -18,7 +18,8 @@ class ResponsibleUserResolver:
         return [
             StaffMemberResponse(id=user.id, full_name=user.full_name)
             for user in self._users.list_all()
-            if user.institution_id == student.institution_id and user.status != UserStatus.DISABLED
+            if user.status != UserStatus.DISABLED
+            and self._users.is_member(user, student.institution_id)
         ]
 
     def validate(
@@ -30,7 +31,7 @@ class ResponsibleUserResolver:
         names: dict[uuid.UUID, str | None] = {}
         for user_id in user_ids:
             user = self._users.get(user_id)
-            if user is None or user.institution_id != student.institution_id:
+            if user is None or not self._users.is_member(user, student.institution_id):
                 raise InvalidResponsibleUserError()
             if user.status == UserStatus.DISABLED and user_id not in already_assigned:
                 raise InvalidResponsibleUserError()

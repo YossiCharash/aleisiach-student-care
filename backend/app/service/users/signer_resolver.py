@@ -26,7 +26,7 @@ class SignerResolver:
         kept = {uuid.UUID(value) for value in current}
         for signer_id in signer_ids:
             user = self._users.get(signer_id)
-            if user is None or user.institution_id != student.institution_id:
+            if user is None or not self._users.is_member(user, student.institution_id):
                 raise InvalidSignerError()
             if signer_id not in kept and user.status != UserStatus.ACTIVE:
                 raise InvalidSignerError()
@@ -47,4 +47,6 @@ class SignerResolver:
         return cache[user_id]
 
     def _is_active_member(self, user: User, student: Student) -> bool:
-        return user.institution_id == student.institution_id and user.status == UserStatus.ACTIVE
+        return user.status == UserStatus.ACTIVE and self._users.is_member(
+            user, student.institution_id
+        )

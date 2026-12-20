@@ -1216,6 +1216,70 @@ instructors and professional teachers alike. Supersedes ADR-046's single manager
   list on `functional_report_entries` and `incident_reports`, copying any existing signer. Audit
   lists `signer_ids` among the changed fields when the list changes.
 
+## ADR-049 — Network managers: one manager, several institutions, one at a time (2026-12-15)
+
+**Context:** an organization runs several institutions and wants one manager to work in all of
+them. Until now a user belonged to exactly one institution (ADR-018).
+
+**Decision (per the user):**
+- A **network manager** is an ordinary `manager` with a home institution, plus **access grants**
+  to other institutions. No new role, no change to the role check constraint.
+- **Only the super admin** grants and revokes access, from one **"מנהלי רשת"** dialog on the
+  institutions console: pick a manager from a list of **all active managers** (grouped by home
+  institution) and tick **any number of institutions**; saving sets the whole selection, and
+  unticking revokes. (Changed 2026-12-20 per the user — replaced typing home institution + e-mail
+  per target institution.) The super admin therefore sees managers' names and e-mails, and no other
+  users. Choosing the home institution is rejected (409). A grant holder who is no longer an active
+  manager stays listed so the leftover access can be cleared, but cannot receive more.
+- The manager works in **one institution at a time**. The sidebar shows an **"מוסד פעיל"**
+  selector (home first, then granted ones by name); switching stores the choice on the login
+  session (`user_sessions.active_institution_id`) and clears the client cache.
+  Browser tabs share one login session, so switching in one tab reloads the others into the
+  same institution — a tab never shows one institution while writing to another.
+- In a granted institution the manager is a **full manager** — every tab, Settings, user
+  management and permanent student delete — because the tenant binding simply points at that
+  institution; nothing below it changes.
+- Every request re-checks the grant: the role must still be `manager`, the grant must exist and
+  the institution must be active; otherwise the request quietly falls back to the home
+  institution. Switching to an institution without access answers **404**.
+- The network manager is a **member** of each granted institution: listed in Settings → users
+  (marked **"מנהל רשת"**, read-only there — the local managers cannot edit, disable or re-invite
+  them; the API answers 404), in "אחראי ביצוע", "חתום על ידי" and the meeting staff dropdown.
+- No combined multi-institution view — every query still sees exactly one institution.
+
+**Implementation:** `NetworkAccessGrant` (`network_access_grants`, PK `user_id + institution_id`,
+`granted_by`, `granted_at`) + `user_sessions.active_institution_id` (migration
+`0049_network_managers`). `ActiveInstitutionResolver` decides the effective institution in
+`get_current_user`; `require_tenant` uses the bound institution. `TenantFilter` lets a `User` row
+through when it is home in the bound institution **or** a manager granted into it.
+`UserRepository.is_member` replaces the home-institution comparisons in the signer and
+responsible-user resolvers; `get_home_member` limits user management to home users. Endpoints:
+`GET /auth/institutions`, `PUT /auth/active-institution`, `GET /network-managers` and
+`PUT /network-managers/{user_id}` (the full list of granted institutions).
+Every institution added or removed writes its own `network_access` audit entry. An institution purge removes grants into
+and out of it and clears sessions that were inside it.
+
+**Alternatives:** a combined view across institutions — rejected for now: it breaks the
+one-institution-per-request model all three isolation layers rely on. A separate
+`network_manager` role without a home institution — rejected: it needs a constraint change and a
+second account model for no gain. Letting institution managers grant access — rejected by the
+user; the super admin owns cross-institution access.
+
+## ADR-050 — Commit before the response is sent (2026-12-20)
+
+**Context:** since FastAPI 0.118 a `yield` dependency finishes **after** the response is sent, so
+the database commit in `Database.session()` ran after the client already had its answer. The next
+request could read the old state: a login was followed by a 401 in about a third of immediate
+follow-ups, and a failed commit would still have been reported as success.
+
+**Decision (approved by the user):** routes take the session only through the shared `SessionDep`
+in `client/database/provider.py`, declared with `scope="function"`, which commits and closes the
+session before the response leaves. A route never declares its own `Depends(get_session)`.
+`fastapi>=0.121` is required for dependency scopes. `test_session_commit_order.py` guards the order.
+
+**Alternatives:** explicit commits inside individual services — rejected: easy to forget, and it
+splits one request into several transactions. Pinning an old FastAPI — rejected.
+
 ## Open / deferred items (not yet ADRs)
 - **Tab 4 extra sections** — the manager builds the headings/sub-headings themselves in Settings
   (ADR-011 mechanism implemented); no fixed names needed.

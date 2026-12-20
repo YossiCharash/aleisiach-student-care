@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.users.user_repository import UserRepository
 from backend.app.configuration.bootstrap import Bootstrap
 from backend.app.configuration.provider import get_bootstrap
@@ -20,7 +19,7 @@ from backend.app.service.users.user_management_service import UserManagementServ
 
 
 def get_user_management_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
     bootstrap: Annotated[Bootstrap, Depends(get_bootstrap)],
 ) -> UserManagementService:
     return UserManagementService(

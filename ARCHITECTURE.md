@@ -147,7 +147,7 @@ erDiagram
         string username "unique platform-wide — chosen at invite acceptance"
         string password_hash "argon2/bcrypt; null until invite accepted"
         enum role "super_admin|manager|instructor|professional_teacher"
-        uuid institution_id "null only for super_admin"
+        uuid institution_id "null only for super_admin — the home institution"
         uuid workshop_id "instructor only"
         enum status "invited|active|disabled"
     }
@@ -359,7 +359,8 @@ flowchart TD
 flowchart LR
     R["Client request"] --> A["get_current_user
 (resolved at platform scope)"]
-    A --> B{"user.institution_id"}
+    A --> B{"ActiveInstitutionResolver
+(session choice, else home)"}
     B -->|set| BIND["TenantBinding.bind(session, institution)"]
     B -->|null: super_admin| DENY["TenantBinding.deny(session)"]
     BIND --> T["require_tenant
@@ -385,6 +386,12 @@ WHERE institution_id = bound"]
   (`students(workshop_id, institution_id) → classes(id, institution_id)`, the taxonomy chain, and the
   student-owned content chain), so a cross-institution link cannot be written even by a buggy
   service.
+- **Network managers (ADR-049).** A manager may hold `network_access_grants` to other
+  institutions. The login session stores the chosen `active_institution_id`;
+  `ActiveInstitutionResolver` re-checks the grant (manager role, grant present, institution
+  active) on every request and otherwise binds the home institution. `TenantFilter` lets a `User`
+  row through when it is home in the bound institution or a manager granted into it, so the
+  network manager appears as a member everywhere users are listed.
 - **Repository `get()` uses `populate_existing=True`** so an identity-map hit cannot bypass the
   filter.
 - Cross-institution access raises `NotFoundError` → **404**, matching `StudentAccessGuard` and

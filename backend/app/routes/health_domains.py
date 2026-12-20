@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.reports.health_domain_repository import HealthDomainRepository
 from backend.app.routes.security import CurrentUser, Manager, require_tenant
 from backend.app.schema.routes.health_domain_create_request import HealthDomainCreateRequest
@@ -16,7 +15,7 @@ from backend.app.service.reports.health_domain_service import HealthDomainServic
 
 
 def get_health_domain_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> HealthDomainService:
     return HealthDomainService(
         HealthDomainRepository(session), AuditLogger(AuditLogRepository(session))

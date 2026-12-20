@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.reports.reception_report_repository import ReceptionReportRepository
 from backend.app.client.students.student_details_repository import StudentDetailsRepository
 from backend.app.client.students.student_repository import StudentRepository
@@ -26,7 +25,7 @@ from backend.app.utils.service.clock import Clock
 
 
 def get_reception_report_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> ReceptionReportService:
     return ReceptionReportService(
         ReceptionReportRepository(session),

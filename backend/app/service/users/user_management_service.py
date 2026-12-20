@@ -99,7 +99,7 @@ class UserManagementService:
         return UserResponse.model_validate(user)
 
     def _require(self, user_id: uuid.UUID) -> User:
-        user = self._users.get(user_id)
+        user = self._users.get_home_member(user_id)
         if user is None:
             raise NotFoundError("user")
         return user

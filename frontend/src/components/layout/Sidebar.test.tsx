@@ -8,6 +8,9 @@ import { Sidebar } from "@/components/layout/Sidebar";
 
 const useAuth = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/AuthContext", () => ({ useAuth }));
+vi.mock("@/components/layout/InstitutionSwitcher", () => ({
+  InstitutionSwitcher: () => null,
+}));
 
 const logout = vi.fn<() => Promise<void>>();
 

@@ -12,3 +12,6 @@ def get_session(
     bootstrap: Annotated[Bootstrap, Depends(get_bootstrap)],
 ) -> Iterator[Session]:
     yield from bootstrap.database.session()
+
+
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
