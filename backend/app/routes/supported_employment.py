@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.reports.supported_employment_repository import (
     SupportedEmploymentRepository,
 )
@@ -26,7 +25,7 @@ from backend.app.utils.service.clock import Clock
 
 
 def get_supported_employment_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> SupportedEmploymentService:
     return SupportedEmploymentService(
         SupportedEmploymentRepository(session),

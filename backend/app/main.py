@@ -19,6 +19,7 @@ from backend.app.routes.incident_report import router as incident_report_router
 from backend.app.routes.institutions import router as institutions_router
 from backend.app.routes.medical_summary import router as medical_summary_router
 from backend.app.routes.meetings import router as meetings_router
+from backend.app.routes.network_managers import router as network_managers_router
 from backend.app.routes.program import router as program_router
 from backend.app.routes.program_plans import router as program_plans_router
 from backend.app.routes.reception_report import router as reception_report_router
@@ -95,6 +96,7 @@ def create_app(bootstrap: Bootstrap | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(institutions_router)
+    app.include_router(network_managers_router)
     app.include_router(students_router)
     app.include_router(workshops_router)
     app.include_router(diagnoses_router)

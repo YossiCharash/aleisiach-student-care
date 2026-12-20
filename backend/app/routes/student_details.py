@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.students.detail_option_repository import DetailOptionRepository
 from backend.app.client.students.diagnosis_catalog_repository import (
     DiagnosisCatalogRepository,
@@ -29,7 +28,7 @@ from backend.app.utils.service.clock import Clock
 
 
 def get_student_details_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> StudentDetailsService:
     audit_logger = AuditLogger(AuditLogRepository(session))
     return StudentDetailsService(

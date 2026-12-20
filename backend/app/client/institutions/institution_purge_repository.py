@@ -1,13 +1,14 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import Column, ColumnElement, Table, delete, select
+from sqlalchemy import Column, ColumnElement, Table, delete, select, update
 from sqlalchemy.orm import Session
 
 from backend.app.client.database.tenant_binding import TenantBinding
 from backend.app.models.base import Base
 from backend.app.models.client.auth_token import AuthToken
 from backend.app.models.client.institution import Institution
+from backend.app.models.client.network_access_grant import NetworkAccessGrant
 from backend.app.models.client.user import User
 from backend.app.models.client.user_session import UserSession
 
@@ -34,6 +35,14 @@ class InstitutionPurgeRepository:
         user_ids = select(User.id).where(User.institution_id == institution_id)
         self._session.execute(delete(UserSession).where(UserSession.user_id.in_(user_ids)))
         self._session.execute(delete(AuthToken).where(AuthToken.user_id.in_(user_ids)))
+        self._session.execute(
+            delete(NetworkAccessGrant).where(NetworkAccessGrant.user_id.in_(user_ids))
+        )
+        self._session.execute(
+            update(UserSession)
+            .where(UserSession.active_institution_id == institution_id)
+            .values(active_institution_id=None)
+        )
 
     def _delete_scoped_table(self, table: Table, institution_id: uuid.UUID) -> None:
         scope: ColumnElement[bool] = table.c[_INSTITUTION_COLUMN] == institution_id

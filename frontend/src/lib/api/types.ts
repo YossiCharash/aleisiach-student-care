@@ -25,6 +25,26 @@ export interface LoginResponse {
   institution_name: string | null;
 }
 
+export interface InstitutionOption {
+  id: string;
+  name: string;
+  is_home: boolean;
+}
+
+export interface AccessibleInstitutionsResponse {
+  active_institution_id: string | null;
+  institutions: InstitutionOption[];
+}
+
+export interface NetworkManagerResponse {
+  user_id: string;
+  full_name: string;
+  email: string;
+  home_institution_id: string;
+  home_institution_name: string;
+  institution_ids: string[];
+}
+
 export interface InstitutionResponse {
   id: string;
   name: string;

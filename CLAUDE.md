@@ -93,6 +93,14 @@ Isolation is enforced server-side in three layers and must stay that way: the se
 bound institution, a global ORM filter applies it to every read and stamps every write, and
 composite foreign keys make a cross-institution link impossible in the database. See ADR-018.
 
+**Network managers** (ADR-049, 2026-12-15): the super admin may grant a `manager` access to
+any number of other institutions: from the **"מנהלי רשת"** dialog on the institutions console, pick
+a manager from the list of all active managers and tick the institutions. The manager then picks the
+**active institution** from the sidebar and works there as a **full manager**, one institution at
+a time — there is no combined view. In a granted institution the network manager is listed as a
+member (marked "מנהל רשת", not editable by the local managers) and may be chosen as a signer or
+responsible user. Access is re-checked on every request.
+
 Usernames are unique platform-wide (so the login screen needs no institution field); e-mail is
 unique **within** an institution.
 
@@ -248,8 +256,10 @@ on purpose: it has no access to any of these.
 - **Institutions console** (`super_admin` only) — the list of institutions with their user and
   student counts and contact person; create an institution (name · first manager's name
   and e-mail · optional contact), edit name and contact, re-send a pending manager invitation,
+  manage **network managers** (pick a manager, tick any number of institutions — ADR-049),
   deactivate and reactivate, and **permanently delete an institution with all its data**
-  (password-confirmed, irreversible — ADR-031). Shows no institution content.
+  (password-confirmed, irreversible — ADR-031). Shows no institution content beyond the managers'
+  names and e-mails in the network-managers dialog.
 - **Invitation-acceptance screen** — reached from the email link; set username + password (+ confirm).
 - **Forgot-password screen** — enter email; neutral confirmation message either way.
 - **Main screen** — top-right: worker name + list of students assigned to their class, grouped by

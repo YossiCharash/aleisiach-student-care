@@ -1,11 +1,14 @@
-from sqlalchemy import event
+from sqlalchemy import and_, event, or_, select
 from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from backend.app.client.database.tenant_binding import TenantBinding
-from backend.app.models.client.optional_tenant_scoped import OptionalTenantScoped
+from backend.app.models.client.audit_log import AuditLog
+from backend.app.models.client.network_access_grant import NetworkAccessGrant
 from backend.app.models.client.tenant_scoped import TenantScoped
+from backend.app.models.client.user import User
+from backend.app.models.client.user_role import UserRole
 
-_SCOPED_BASES = (TenantScoped, OptionalTenantScoped)
+_SCOPED_BASES = (TenantScoped, AuditLog)
 
 
 class TenantFilter:
@@ -35,6 +38,23 @@ class TenantFilter:
                     include_aliases=True,
                 )
             )
+        state.statement = state.statement.options(
+            with_loader_criteria(
+                User,
+                lambda cls: or_(
+                    cls.institution_id == institution_id,
+                    and_(
+                        cls.role == UserRole.MANAGER,
+                        cls.id.in_(
+                            select(NetworkAccessGrant.user_id).where(
+                                NetworkAccessGrant.institution_id == institution_id
+                            )
+                        ),
+                    ),
+                ),
+                include_aliases=True,
+            )
+        )
 
     @staticmethod
     def _stamp_writes(session: Session, flush_context: object, instances: object) -> None:

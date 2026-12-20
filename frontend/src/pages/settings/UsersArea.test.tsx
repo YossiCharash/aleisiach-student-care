@@ -49,6 +49,25 @@ describe("UsersArea", () => {
     useAuth.mockReturnValue({ user: user({ id: "boss", role: "manager" }) });
   });
 
+  it("marks a visiting network manager and hides their actions", async () => {
+    useAuth.mockReturnValue({
+      user: user({ id: "boss", role: "manager" }),
+      activeInstitutionId: "inst-1",
+    });
+    listMock.mockResolvedValue([
+      user({ id: "a", full_name: "דנה", role: "manager" }),
+      user({ id: "n", full_name: "נעמה", role: "manager", institution_id: "inst-2" }),
+    ]);
+    renderWithClient(<UsersArea />);
+
+    const visitingRow = (await screen.findByText("נעמה")).closest("tr")!;
+    const localRow = screen.getByText("דנה").closest("tr")!;
+
+    expect(within(visitingRow).getByText("מנהל רשת")).toBeInTheDocument();
+    expect(within(visitingRow).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(localRow).getByRole("button", { name: "עריכה" })).toBeInTheDocument();
+  });
+
   it("offers a resend-invitation button only for invited users", async () => {
     listMock.mockResolvedValue([
       user({ id: "a", full_name: "דנה", status: "active" }),

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Building2 } from "lucide-react";
+import { Building2, Network } from "lucide-react";
 import { institutionsApi } from "@/lib/api/endpoints";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { InstitutionSummary } from "@/lib/api/types";
@@ -10,10 +10,12 @@ import { LoadingState } from "@/components/ui/Spinner";
 import { EmptyState, ErrorState } from "@/components/ui/ErrorState";
 import { CreateInstitutionDialog } from "@/pages/institutions/CreateInstitutionDialog";
 import { InstitutionRow } from "@/pages/institutions/InstitutionRow";
+import { NetworkManagersDialog } from "@/pages/institutions/NetworkManagersDialog";
 import { HelpButton } from "@/components/help/HelpButton";
 
 export function InstitutionsPage(): ReactNode {
   const [createOpen, setCreateOpen] = useState(false);
+  const [networkOpen, setNetworkOpen] = useState(false);
   const query = useQuery({
     queryKey: queryKeys.institutions,
     queryFn: institutionsApi.list,
@@ -30,6 +32,12 @@ export function InstitutionsPage(): ReactNode {
         </div>
         <div className="flex items-center gap-2">
           <HelpButton topic="institutions" />
+          {query.data && (
+            <Button variant="outline" onClick={() => setNetworkOpen(true)}>
+              <Network className="h-4 w-4" />
+              מנהלי רשת
+            </Button>
+          )}
           <Button onClick={() => setCreateOpen(true)}>
             <Building2 className="h-4 w-4" />
             מוסד חדש
@@ -42,6 +50,13 @@ export function InstitutionsPage(): ReactNode {
       {query.data && <InstitutionsTable institutions={query.data} />}
 
       <CreateInstitutionDialog open={createOpen} onOpenChange={setCreateOpen} />
+      {networkOpen && query.data && (
+        <NetworkManagersDialog
+          open
+          onOpenChange={setNetworkOpen}
+          institutions={query.data}
+        />
+      )}
     </div>
   );
 }

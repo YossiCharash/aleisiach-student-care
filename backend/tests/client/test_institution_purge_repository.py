@@ -11,6 +11,7 @@ from backend.app.client.institutions.institution_purge_repository import (
 from backend.app.models.client.auth_token import AuthToken
 from backend.app.models.client.extra_section_type import ExtraSectionType
 from backend.app.models.client.institution import Institution
+from backend.app.models.client.network_access_grant import NetworkAccessGrant
 from backend.app.models.client.token_kind import TokenKind
 from backend.app.models.client.user import User
 from backend.app.models.client.user_role import UserRole
@@ -94,3 +95,50 @@ def test_purge_keeps_other_institutions(db_session: Session) -> None:
     assert db_session.get(Institution, kept) is not None
     assert _count_for(db_session, kept) == {"users": 1, "workshops": 1, "sections": 2}
     assert db_session.get(Institution, _OTHER_INSTITUTION_ID) is not None
+
+
+def _member_of(session: Session, institution_id: uuid.UUID) -> User:
+    with TenantBinding.platform(session):
+        return session.scalars(select(User).where(User.institution_id == institution_id)).one()
+
+
+def test_purge_removes_grants_into_and_out_of_the_institution(db_session: Session) -> None:
+    kept = _seed_institution(db_session)
+    target = _seed_institution(db_session)
+    kept_manager = _member_of(db_session, kept)
+    target_manager = _member_of(db_session, target)
+    db_session.add(
+        NetworkAccessGrant(
+            user_id=kept_manager.id, institution_id=target, granted_by=kept_manager.id
+        )
+    )
+    db_session.add(
+        NetworkAccessGrant(
+            user_id=target_manager.id, institution_id=kept, granted_by=kept_manager.id
+        )
+    )
+    db_session.flush()
+
+    InstitutionPurgeRepository(db_session).purge(target)
+
+    assert db_session.scalar(select(func.count()).select_from(NetworkAccessGrant)) == 0
+
+
+def test_purge_clears_sessions_that_were_inside_the_institution(db_session: Session) -> None:
+    kept = _seed_institution(db_session)
+    target = _seed_institution(db_session)
+    kept_manager = _member_of(db_session, kept)
+    expires = datetime.now(UTC) + timedelta(days=1)
+    visiting = UserSession(
+        user_id=kept_manager.id,
+        token_hash="visiting",
+        expires_at=expires,
+        active_institution_id=target,
+    )
+    db_session.add(visiting)
+    db_session.flush()
+
+    InstitutionPurgeRepository(db_session).purge(target)
+    db_session.refresh(visiting)
+
+    assert visiting.active_institution_id is None

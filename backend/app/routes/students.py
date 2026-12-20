@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.students.student_details_repository import StudentDetailsRepository
 from backend.app.client.students.student_purge_repository import StudentPurgeRepository
 from backend.app.client.students.student_repository import StudentRepository
@@ -27,7 +26,7 @@ from backend.app.utils.service.password_verifier import PasswordVerifier
 
 
 def get_student_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> StudentService:
     return StudentService(
         StudentRepository(session),
@@ -39,7 +38,7 @@ def get_student_service(
 
 
 def get_student_purge_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
     bootstrap: Annotated[Bootstrap, Depends(get_bootstrap)],
 ) -> StudentPurgeService:
     return StudentPurgeService(

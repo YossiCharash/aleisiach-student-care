@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.students.extra_section_type_repository import (
     ExtraSectionTypeRepository,
 )
@@ -27,7 +26,7 @@ from backend.app.service.students.student_extra_section_service import (
 
 
 def get_student_extra_section_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> StudentExtraSectionService:
     return StudentExtraSectionService(
         StudentExtraSectionRepository(session),

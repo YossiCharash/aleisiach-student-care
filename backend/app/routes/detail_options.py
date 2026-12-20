@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.students.detail_option_repository import DetailOptionRepository
 from backend.app.routes.security import CurrentUser, Manager, require_tenant
 from backend.app.schema.routes.detail_option_create_request import (
@@ -18,7 +17,7 @@ from backend.app.service.students.detail_option_service import DetailOptionServi
 
 
 def get_detail_option_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> DetailOptionService:
     return DetailOptionService(
         DetailOptionRepository(session), AuditLogger(AuditLogRepository(session))

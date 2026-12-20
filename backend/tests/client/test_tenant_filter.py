@@ -10,7 +10,10 @@ from backend.app.client.students.student_repository import StudentRepository
 from backend.app.errors.service.authorization_error import AuthorizationError
 from backend.app.models.client.institution import Institution
 from backend.app.models.client.label import Label
+from backend.app.models.client.network_access_grant import NetworkAccessGrant
 from backend.app.models.client.student import Student
+from backend.app.models.client.user import User
+from backend.app.models.client.user_role import UserRole
 from backend.app.models.client.workshop import Workshop
 from backend.tests.conftest import DEFAULT_INSTITUTION_ID
 
@@ -133,3 +136,31 @@ def test_taxonomy_of_another_institution_is_hidden(
     names = [label.name for label in db_session.scalars(select(Label)).all()]
 
     assert names == ["שלנו"]
+
+
+def test_a_granted_manager_is_visible_in_the_branch_only_as_a_manager(
+    db_session: Session, seed_institution: SeedInstitution
+) -> None:
+    branch = seed_institution("סניף")
+    manager = User(
+        full_name="רשת",
+        email="net@example.com",
+        username="net",
+        role=UserRole.MANAGER,
+        institution_id=DEFAULT_INSTITUTION_ID,
+    )
+    db_session.add(manager)
+    db_session.flush()
+    db_session.add(
+        NetworkAccessGrant(user_id=manager.id, institution_id=branch.id, granted_by=manager.id)
+    )
+    db_session.flush()
+    TenantBinding.bind(db_session, branch.id)
+
+    visible = db_session.scalars(select(User.username)).all()
+    manager.role = UserRole.INSTRUCTOR
+    db_session.flush()
+    demoted = db_session.scalars(select(User.username)).all()
+
+    assert visible == ["net"]
+    assert demoted == []

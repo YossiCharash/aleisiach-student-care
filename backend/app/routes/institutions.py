@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.database.tenant_scope import TenantScope
 from backend.app.client.institutions.institution_purge_repository import (
     InstitutionPurgeRepository,
@@ -40,7 +40,6 @@ from backend.app.service.institutions.institution_purge_service import Instituti
 from backend.app.service.institutions.institution_service import InstitutionService
 from backend.app.utils.service.password_verifier import PasswordVerifier
 
-SessionDep = Annotated[Session, Depends(get_session)]
 BootstrapDep = Annotated[Bootstrap, Depends(get_bootstrap)]
 
 

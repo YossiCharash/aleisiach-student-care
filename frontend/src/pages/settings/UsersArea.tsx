@@ -78,11 +78,13 @@ const statusTone = {
 
 function UserRow({ user }: { user: UserResponse }): ReactNode {
   const queryClient = useQueryClient();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, activeInstitutionId } = useAuth();
   const [editOpen, setEditOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const isSelf = currentUser?.id === user.id;
+  const isVisiting =
+    activeInstitutionId != null && user.institution_id !== activeInstitutionId;
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -106,51 +108,81 @@ function UserRow({ user }: { user: UserResponse }): ReactNode {
     <tr className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50/70">
       <td className="px-4 py-3 font-medium text-ink">{user.full_name}</td>
       <td className="px-4 py-3 text-ink-muted">{user.email}</td>
-      <td className="px-4 py-3 text-ink-muted">{roleLabels[user.role]}</td>
+      <td className="px-4 py-3 text-ink-muted">
+        {isVisiting ? "מנהל רשת" : roleLabels[user.role]}
+      </td>
       <td className="px-4 py-3">
         <Badge tone={statusTone[user.status]}>{userStatusLabels[user.status]}</Badge>
       </td>
       <td className="px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-            <Pencil className="h-4 w-4" />
-            עריכה
-          </Button>
-          {user.status === "invited" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => resend.mutate()}
-              disabled={resend.isPending}
-            >
-              <MailPlus className="h-4 w-4" />
-              שליחת קישור התחברות
-            </Button>
-          )}
-          {!isSelf && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => mutation.mutate()}
-              disabled={mutation.isPending}
-            >
-              {user.status === "disabled" ? "הפעלה" : "השבתה"}
-            </Button>
-          )}
-        </div>
+        {isVisiting ? (
+          <span className="text-xs text-ink-soft">מנוהל על ידי מנהל המערכת</span>
+        ) : (
+          <UserActions
+            user={user}
+            isSelf={isSelf}
+            onEdit={() => setEditOpen(true)}
+            onResend={() => resend.mutate()}
+            resendPending={resend.isPending}
+            onToggle={() => mutation.mutate()}
+            togglePending={mutation.isPending}
+          />
+        )}
         {feedback !== null && (
           <div className="mt-1 text-xs text-rating-green">{feedback}</div>
         )}
         {feedbackError !== null && (
           <div className="mt-1 text-xs text-rating-red">{feedbackError}</div>
         )}
-        <EditUserDialog
-          user={user}
-          isSelf={isSelf}
-          open={editOpen}
-          onOpenChange={setEditOpen}
-        />
+        {!isVisiting && (
+          <EditUserDialog
+            user={user}
+            isSelf={isSelf}
+            open={editOpen}
+            onOpenChange={setEditOpen}
+          />
+        )}
       </td>
     </tr>
+  );
+}
+
+interface UserActionsProps {
+  user: UserResponse;
+  isSelf: boolean;
+  onEdit: () => void;
+  onResend: () => void;
+  resendPending: boolean;
+  onToggle: () => void;
+  togglePending: boolean;
+}
+
+function UserActions({
+  user,
+  isSelf,
+  onEdit,
+  onResend,
+  resendPending,
+  onToggle,
+  togglePending,
+}: UserActionsProps): ReactNode {
+  return (
+    <div className="flex items-center gap-2">
+      <Button variant="outline" size="sm" onClick={onEdit}>
+        <Pencil className="h-4 w-4" />
+        עריכה
+      </Button>
+      {user.status === "invited" && (
+        <Button variant="outline" size="sm" onClick={onResend} disabled={resendPending}>
+          <MailPlus className="h-4 w-4" />
+          שליחת קישור התחברות
+        </Button>
+      )}
+      {!isSelf && (
+        <Button variant="outline" size="sm" onClick={onToggle} disabled={togglePending}>
+          {user.status === "disabled" ? "הפעלה" : "השבתה"}
+        </Button>
+      )}
+    </div>
   );
 }

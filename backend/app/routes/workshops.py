@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.workshops.workshop_repository import WorkshopRepository
 from backend.app.routes.security import CurrentUser, Manager, require_tenant
 from backend.app.schema.routes.workshop_create_request import WorkshopCreateRequest
@@ -17,7 +16,7 @@ from backend.app.service.workshops.workshop_service import WorkshopService
 
 
 def get_workshop_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> WorkshopService:
     return WorkshopService(WorkshopRepository(session), AuditLogger(AuditLogRepository(session)))
 

@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { authApi } from "@/lib/api/endpoints";
-import type { LoginResponse, UserResponse } from "@/lib/api/types";
+import type { InstitutionOption, LoginResponse, UserResponse } from "@/lib/api/types";
 import { clearToken, getToken, setToken } from "@/lib/auth/tokenStorage";
 import {
   clearStoredUser,
@@ -18,7 +18,10 @@ import {
 } from "@/lib/auth/sessionUserStorage";
 import {
   clearStoredInstitutionName,
+  getStoredActiveInstitutionId,
   getStoredInstitutionName,
+  onInstitutionSwitchedInAnotherTab,
+  setStoredActiveInstitutionId,
   setStoredInstitutionName,
 } from "@/lib/auth/sessionInstitutionStorage";
 import { onUnauthorized } from "@/lib/auth/sessionEvents";
@@ -26,7 +29,10 @@ import { onUnauthorized } from "@/lib/auth/sessionEvents";
 interface AuthContextValue {
   user: UserResponse | null;
   institutionName: string | null;
+  activeInstitutionId: string | null;
   isAuthenticated: boolean;
+  switchInstitution: (institutionId: string) => Promise<void>;
+  adoptInstitution: (institution: InstitutionOption) => void;
   login: (username: string, password: string) => Promise<UserResponse>;
   logout: () => Promise<void>;
 }
@@ -42,31 +48,74 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const [institutionName, setInstitutionName] = useState<string | null>(
     getStoredInstitutionName
   );
+  const [activeInstitutionId, setActiveInstitutionId] = useState<string | null>(
+    getStoredActiveInstitutionId
+  );
   const queryClient = useQueryClient();
+
+  const rememberInstitution = useCallback(
+    (id: string | null, name: string | null): void => {
+      setStoredActiveInstitutionId(id);
+      setStoredInstitutionName(name);
+      setActiveInstitutionId(id);
+      setInstitutionName(name);
+    },
+    []
+  );
+
+  const forgetInstitution = useCallback((): void => {
+    clearStoredInstitutionName();
+    setStoredActiveInstitutionId(null);
+    setInstitutionName(null);
+    setActiveInstitutionId(null);
+  }, []);
 
   const login = useCallback(
     async (username: string, password: string): Promise<UserResponse> => {
       const response: LoginResponse = await authApi.login({ username, password });
       setToken(response.token);
       setStoredUser(response.user);
-      setStoredInstitutionName(response.institution_name);
       setUser(response.user);
-      setInstitutionName(response.institution_name);
+      rememberInstitution(response.user.institution_id, response.institution_name);
       return response.user;
     },
-    []
+    [rememberInstitution]
+  );
+
+  const adoptInstitution = useCallback(
+    (institution: InstitutionOption): void => {
+      rememberInstitution(institution.id, institution.name);
+    },
+    [rememberInstitution]
+  );
+
+  const switchInstitution = useCallback(
+    async (institutionId: string): Promise<void> => {
+      const response = await authApi.switchInstitution(institutionId);
+      const active = response.institutions.find(
+        (institution) => institution.id === response.active_institution_id
+      );
+      queryClient.clear();
+      if (active !== undefined) {
+        rememberInstitution(active.id, active.name);
+      }
+    },
+    [queryClient, rememberInstitution]
   );
 
   useEffect(() => {
     return onUnauthorized(() => {
       clearToken();
       clearStoredUser();
-      clearStoredInstitutionName();
+      forgetInstitution();
       setUser(null);
-      setInstitutionName(null);
       queryClient.clear();
     });
-  }, [queryClient]);
+  }, [queryClient, forgetInstitution]);
+
+  useEffect(() => {
+    return onInstitutionSwitchedInAnotherTab(() => window.location.assign("/students"));
+  }, []);
 
   const logout = useCallback(async (): Promise<void> => {
     try {
@@ -74,16 +123,32 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
     } finally {
       clearToken();
       clearStoredUser();
-      clearStoredInstitutionName();
+      forgetInstitution();
       setUser(null);
-      setInstitutionName(null);
       queryClient.clear();
     }
-  }, [queryClient]);
+  }, [queryClient, forgetInstitution]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, institutionName, isAuthenticated: user !== null, login, logout }),
-    [user, institutionName, login, logout]
+    () => ({
+      user,
+      institutionName,
+      activeInstitutionId,
+      isAuthenticated: user !== null,
+      switchInstitution,
+      adoptInstitution,
+      login,
+      logout,
+    }),
+    [
+      user,
+      institutionName,
+      activeInstitutionId,
+      switchInstitution,
+      adoptInstitution,
+      login,
+      logout,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

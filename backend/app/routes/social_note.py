@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.notes.social_note_repository import SocialNoteRepository
 from backend.app.client.students.student_repository import StudentRepository
 from backend.app.client.users.user_repository import UserRepository
@@ -25,7 +24,7 @@ from backend.app.utils.service.clock import Clock
 
 
 def get_social_note_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> SocialNoteService:
     return SocialNoteService(
         SocialNoteRepository(session),

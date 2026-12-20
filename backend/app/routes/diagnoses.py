@@ -2,10 +2,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
 
 from backend.app.client.audit.audit_log_repository import AuditLogRepository
-from backend.app.client.database.provider import get_session
+from backend.app.client.database.provider import SessionDep
 from backend.app.client.students.diagnosis_catalog_repository import (
     DiagnosisCatalogRepository,
 )
@@ -20,7 +19,7 @@ from backend.app.service.students.diagnosis_catalog_service import DiagnosisCata
 
 
 def get_diagnosis_catalog_service(
-    session: Annotated[Session, Depends(get_session)],
+    session: SessionDep,
 ) -> DiagnosisCatalogService:
     return DiagnosisCatalogService(
         DiagnosisCatalogRepository(session), AuditLogger(AuditLogRepository(session))

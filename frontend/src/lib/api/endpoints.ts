@@ -1,5 +1,7 @@
 import { apiClient, buildPdfUrl } from "@/lib/api/client";
 import type {
+  AccessibleInstitutionsResponse,
+  NetworkManagerResponse,
   WorkshopResponse,
   WorkshopUpsertRequest,
   DetailOptionField,
@@ -92,6 +94,12 @@ export const authApi = {
     apiClient.post<UserResponse>("/auth/invitations", body),
   changePassword: (body: PasswordChangeRequest): Promise<PasswordChangeResponse> =>
     apiClient.post<PasswordChangeResponse>("/auth/password/change", body),
+  institutions: (): Promise<AccessibleInstitutionsResponse> =>
+    apiClient.get<AccessibleInstitutionsResponse>("/auth/institutions"),
+  switchInstitution: (institutionId: string): Promise<AccessibleInstitutionsResponse> =>
+    apiClient.put<AccessibleInstitutionsResponse>("/auth/active-institution", {
+      institution_id: institutionId,
+    }),
 };
 
 export const institutionsApi = {
@@ -114,6 +122,18 @@ export const institutionsApi = {
     apiClient.post<InstitutionResponse>(`/institutions/${institutionId}/activate`),
   remove: (institutionId: string, password: string): Promise<void> =>
     apiClient.del<void>(`/institutions/${institutionId}`, { password }),
+};
+
+export const networkManagersApi = {
+  list: (): Promise<NetworkManagerResponse[]> =>
+    apiClient.get<NetworkManagerResponse[]>("/network-managers"),
+  setInstitutions: (
+    userId: string,
+    institutionIds: string[]
+  ): Promise<NetworkManagerResponse> =>
+    apiClient.put<NetworkManagerResponse>(`/network-managers/${userId}`, {
+      institution_ids: institutionIds,
+    }),
 };
 
 export const usersApi = {
